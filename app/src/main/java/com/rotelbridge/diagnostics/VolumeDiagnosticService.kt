@@ -98,6 +98,8 @@ class VolumeDiagnosticService : AccessibilityService() {
             getSharedPreferences(name, MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(preferencesChanged)
     }
     override fun onUnbind(intent: android.content.Intent?): Boolean {
+        RuntimeAdmissionStore.onPublished = null
+        RuntimeAdmissionStore.clear()
         SetupKeyCapture.connected = false
         resetSession()
         unregisterPreferenceListeners()
