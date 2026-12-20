@@ -9,14 +9,24 @@ internal class ControlSession(
     private var permitted = ControlSettings()
     private var phase = ControlPhase.LOCKED
     private var closed = false
+    private val recovery = RecoveryPolicy()
+    private var recoverySettings = ControlSettings()
+    private var recoveryEvidence = AdmissionEvidence()
 
     @Synchronized fun activate(request: ControlSettings, evidence: AdmissionEvidence): Boolean {
         if (closed) return false
+        recovery.cancel()
+        recoverySettings = ControlSettings()
+        recoveryEvidence = AdmissionEvidence()
         engine.disable()
         permitted = ControlAdmission.permitted(request, evidence)
         val active = engine.armAfterVerifiedAdmission(permitted)
         phase = if (active) ControlPhase.ACTIVE else ControlPhase.LOCKED
         if (!active) permitted = ControlSettings()
+        else {
+            recoverySettings = request
+            recoveryEvidence = evidence
+        }
         return active
     }
 
@@ -36,6 +46,9 @@ internal class ControlSession(
     }
 
     @Synchronized fun disable() {
+        recovery.cancel()
+        recoverySettings = ControlSettings()
+        recoveryEvidence = AdmissionEvidence()
         engine.disable()
         permitted = ControlSettings()
         phase = ControlPhase.DISABLED
@@ -46,6 +59,32 @@ internal class ControlSession(
             permitted = ControlSettings()
             phase = ControlPhase.UNAVAILABLE
         }
+    }
+
+    /** Caller supplies monotonic time and performs a fresh read-only endpoint probe.
+     * A probe token is valid only within this session. No automatic power replay.
+     */
+    @Synchronized fun nextRecoveryProbe(nowMs: Long): Long? {
+        if (closed) return null
+        refresh()
+        if (phase == ControlPhase.UNAVAILABLE && recoveryEvidence.ownerApproved) {
+            recovery.begin(nowMs)
+            phase = ControlPhase.RECOVERING
+        }
+        return if (phase == ControlPhase.RECOVERING) recovery.nextProbe(nowMs) else null
+    }
+
+    @Synchronized fun completeRecoveryProbe(token: Long, verifiedEndpoint: Boolean, nowMs: Long): Boolean {
+        if (closed || phase != ControlPhase.RECOVERING) return false
+        if (!recovery.complete(token, verifiedEndpoint, nowMs)) return false
+        // Never resume power synchronization automatically after an uncertain command.
+        val request = recoverySettings.copy(powerOn = false, powerOff = false)
+        val evidence = recoveryEvidence.copy(endpointVerified = true)
+        if (!activate(request, evidence)) {
+            phase = ControlPhase.UNAVAILABLE
+            return false
+        }
+        return true
     }
 
     @Synchronized fun status(): ControlStatus {
