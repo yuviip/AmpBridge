@@ -24,8 +24,11 @@ class SetupActivity : Activity() {
     private var rehearsal = false
     private var rehearsalExpected: VolumeCommand? = null
     private var rehearsalConfirm: Button? = null
+    private var rehearsalWorker: AcceptanceWorker? = null
 
     private fun cancelRehearsal() {
+        rehearsalWorker?.close()
+        rehearsalWorker = null
         acceptanceUi.cancel()
         rehearsal = false
         rehearsalExpected = null
@@ -33,7 +36,10 @@ class SetupActivity : Activity() {
     }
 
     private fun rehearse(command: VolumeCommand) {
-        cancelRehearsal()
+        if (!rehearsal) {
+            val target = RuntimeTarget("192.168.1.10", "RC-1590MKII", "00:11:22:33:44:55")
+            rehearsalWorker = AcceptanceRehearsal.create(target) { action -> connectionHandler.post { action() } }
+        }
         rehearsal = true
         rehearsalExpected = command
         acceptanceUi.begin(command)
@@ -45,12 +51,18 @@ class SetupActivity : Activity() {
         content.addView(TextView(this).apply { setText(R.string.wizard_locked) })
         rehearsalConfirm = button(R.string.wizard_continue) {
             val ticket = acceptanceUi.confirm()
-            if (ticket != null && acceptanceUi.complete(ticket)) {
-                when (command) {
+            if (ticket != null) {
+                rehearsalConfirm?.isEnabled = false
+                val accepted = rehearsalWorker?.submit(ticket) { success ->
+                    if (!acceptanceUi.complete(ticket)) return@submit
+                    if (!success) { cancelRehearsal(); keyScreen(); return@submit }
+                    when (command) {
                     VolumeCommand.UP -> rehearse(VolumeCommand.DOWN)
                     VolumeCommand.DOWN -> rehearse(VolumeCommand.MUTE)
                     VolumeCommand.MUTE -> { cancelRehearsal(); keyScreen() }
-                }
+                    }
+                } == true
+                if (!accepted) { cancelRehearsal(); keyScreen() }
             }
         }.apply { isEnabled = false }
         button(R.string.wizard_cancel) { cancelRehearsal(); keyScreen() }.requestFocus()
