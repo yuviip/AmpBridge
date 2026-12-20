@@ -7,6 +7,7 @@ import android.util.Log
 
 class VolumeDiagnosticService : AccessibilityService() {
     private var registered = false
+    private var startupReady = false
     private var restoreGeneration = 0L
     private val restoreExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
     private var restoreTask: java.util.concurrent.Future<*>? = null
@@ -113,6 +114,7 @@ class VolumeDiagnosticService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        startupReady = false
         ServiceStartupTrace.record(this, "onDestroy")
         if (registered) {
             unregisterReceiver(screenReceiver)
@@ -135,6 +137,7 @@ class VolumeDiagnosticService : AccessibilityService() {
             getSharedPreferences(name, MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(preferencesChanged)
     }
     override fun onUnbind(intent: android.content.Intent?): Boolean {
+        startupReady = false
         ServiceStartupTrace.record(this, "onUnbind")
         RuntimeAdmissionStore.onPublished = null
         RuntimeAdmissionStore.clear()
@@ -144,6 +147,7 @@ class VolumeDiagnosticService : AccessibilityService() {
         return super.onUnbind(intent)
     }
     override fun onServiceConnected() {
+        startupReady = false
         ServiceStartupTrace.record(this, "onServiceConnected entry")
         super.onServiceConnected()
         try {
@@ -168,9 +172,17 @@ class VolumeDiagnosticService : AccessibilityService() {
             registered = true
         }
         recordPowerSignal("SERVICE_BASELINE")
+        startupReady = true
         ServiceStartupTrace.record(this, "onServiceConnected complete")
         } catch (e: Exception) {
-            ServiceStartupTrace.record(this, "Startup error: " + e.javaClass.simpleName + ": " + e.message)
+            startupReady = false
+            RuntimeAdmissionStore.onPublished = null
+            unregisterPreferenceListeners()
+            if (registered) {
+                unregisterReceiver(screenReceiver)
+                registered = false
+            }
+            ServiceStartupTrace.record(this, "Startup error: " + e.javaClass.simpleName)
             SetupKeyCapture.connected = false
             RuntimeAdmissionStore.clear()
             resetSession()
@@ -178,6 +190,7 @@ class VolumeDiagnosticService : AccessibilityService() {
         }
     }
     override fun onKeyEvent(event: KeyEvent): Boolean {
+        if (!startupReady || !SetupKeyCapture.connected) return false
         if (event.keyCode in setOf(KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_MUTE, KeyEvent.KEYCODE_MUTE, KeyEvent.KEYCODE_POWER, KeyEvent.KEYCODE_TV_POWER)) {
             DiagnosticEvents.add("key=${KeyEvent.keyCodeToString(event.keyCode)} action=${event.action} repeat=${event.repeatCount}")
             Log.i("RotelDiag", "key=${KeyEvent.keyCodeToString(event.keyCode)} action=${event.action} repeat=${event.repeatCount}")
