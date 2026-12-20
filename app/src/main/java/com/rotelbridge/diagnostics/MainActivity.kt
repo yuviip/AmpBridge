@@ -33,6 +33,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        UpdateCheckJob.schedule(this)
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             val inset = (24 * resources.displayMetrics.density).toInt()
@@ -207,6 +208,28 @@ class MainActivity : Activity() {
                 }.start()
             }
         })
+        val updateStatus = TextView(this)
+        layout.addView(Button(this).apply {
+            setText(R.string.update_check)
+            setOnClickListener {
+                isEnabled = false
+                Thread {
+                    val result = UpdateCheck.run(applicationContext)
+                    runOnUiThread {
+                        if (!isDestroyed) {
+                            isEnabled = true
+                            updateStatus.setText(when (result) {
+                                UpdateCheck.Result.NOT_CONFIGURED -> R.string.update_not_configured
+                                UpdateCheck.Result.CURRENT -> R.string.update_current
+                                UpdateCheck.Result.AVAILABLE -> R.string.update_available
+                                UpdateCheck.Result.FAILED -> R.string.update_failed
+                            })
+                        }
+                    }
+                }.start()
+            }
+        })
+        layout.addView(updateStatus)
         history = TextView(this).apply { textSize = 16f }
         layout.addView(history)
         setContentView(android.widget.ScrollView(this).apply { addView(layout) })
