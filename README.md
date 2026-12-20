@@ -38,3 +38,6 @@ Controller admission requires a fresh valid read-only probe and explicit arm. Di
 
 ## CI checkpoint
 Runs 50583212095 and 50583288142 completed successfully. Isolated RV-04 implementation passes CI; physical protocol and activation gates remain open. RV-05 diagnostic settings implemented; latest stale-result fix awaits CI. Live activation remains unwired.
+
+## Owner-approved scope expansion: power synchronization
+Mute remains part of MVP. Add RV-10: verify Sony standby/wake lifecycle signals and official Rotel discrete power protocol; implement isolated power synchronization with independent opt-in, no toggle, no stale replay, no automatic power-on at app launch, and mock tests. RV-11: on-site acceptance for TV wake/standby, background execution and recovery. No live activation until physical gates pass. Optical audio path remains unchanged. Power synchronization is planned, not implemented.
