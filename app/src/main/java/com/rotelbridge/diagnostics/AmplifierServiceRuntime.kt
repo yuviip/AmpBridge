@@ -9,7 +9,7 @@ internal class AmplifierServiceRuntime : AutoCloseable {
     data class HealthTicket(val generation: Long, val activity: Long, val capabilities: ControlSettings)
 
     @Synchronized fun healthTicket(expectedGeneration: Long): HealthTicket? {
-        if (closed || generation != expectedGeneration || session?.idleActive() != true) return null
+        if (closed || generation != expectedGeneration || gestures.isNotEmpty() || session?.idleActive() != true) return null
         val capabilities = session?.status()?.capabilities ?: return null
         if (!capabilities.volume && !capabilities.mute) return null
         return HealthTicket(generation, activity, capabilities)
