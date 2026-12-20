@@ -34,7 +34,9 @@ class VolumeOverlayStateTest {
         val scale = VolumeScale(0, 96, "step")
         assertNull(state.observe(AmplifierStatus(volume = 97), scale, 0L))
         state.observe(AmplifierStatus(volume = 10), scale, 100L)
-        state.observe(AmplifierStatus(poweredOn = true), scale, 2000L)
+        assertNull(state.observe(AmplifierStatus(poweredOn = true), scale, 2000L))
+        assertNull(state.observe(AmplifierStatus(volume = 97), scale, 2100L))
+        assertEquals(10, state.current(2200L)?.volume)
         assertNull(state.current(3100L))
     }
 }
