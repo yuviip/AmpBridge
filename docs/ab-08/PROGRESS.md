@@ -11,3 +11,5 @@ C in progress: startup history bounded to 64 x 160 characters, process IDs added
 C: independent registered/configured/enabled/connected observations for both services, unknown on observation exceptions, explicit clipboard report with app/Android version and patch, no target address or raw network/key history. Exit refresh single-flight; report composition test added. Build, localization, TV clipboard usability and lifecycle refresh behavior pending.
 
 C: localized new report controls (English/Hebrew), LTR technical snapshot, large scrollable photo report dialog, and lifecycle-aware single-flight exit refresh with fresh snapshot required for copy/photo. Existing legacy diagnostics labels remain partly English; TV focus, dialog sizing and Android build verification pending.
+
+E in progress: official Rotel V2.00 indexed pages 1, 2 and 14 reviewed against current driver and probes. Core wire vocabulary and TCP port supported by vendor documentation; unsolicited same-field feedback and general text framing remain risks. Full document and physical verification pending. No protocol code or admission changes.
