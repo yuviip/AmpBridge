@@ -9,8 +9,8 @@ internal object RuntimePreferences {
         return ControlSettings(
             volume = prefs.getBoolean("pref_volume", false),
             mute = prefs.getBoolean("pref_mute", false),
-            powerOn = prefs.getBoolean("pref_power_on", false),
-            powerOff = prefs.getBoolean("pref_power_off", false)
+            powerOn = false,
+            powerOff = false
         )
     }
     fun target(context: Context): RuntimeTarget? {
