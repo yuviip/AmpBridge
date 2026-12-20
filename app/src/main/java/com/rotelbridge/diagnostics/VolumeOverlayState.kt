@@ -9,7 +9,7 @@ internal class VolumeOverlayState(private val timeoutMs: Long = 3000L) {
     fun observe(status: AmplifierStatus, scale: VolumeScale?, nowMs: Long): Frame? {
         val volume = status.volume?.takeIf { scale?.contains(it) == true }
         val muted = status.muted
-        if (volume == null && muted == null) return current(nowMs)
+        if (volume == null && muted == null) return null
         val fraction = if (volume != null && scale != null)
             ((volume.toDouble() - scale.minimum) / (scale.maximum.toDouble() - scale.minimum)).toFloat()
         else null
