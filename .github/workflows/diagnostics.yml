@@ -3,6 +3,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish signed APK to GitHub Releases
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -23,7 +28,22 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
-      - run: gradle --no-daemon -PampbridgePhysicalAcceptance=true :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
+      - name: Prepare distribution signing
+        if: github.event_name == 'workflow_dispatch' && inputs.publish
+        env:
+          KEYSTORE_BASE64: ${{ secrets.AMPBRIDGE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.AMPBRIDGE_STORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_BASE64"
+          test -n "$STORE_PASSWORD"
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/ampbridge.p12"
+          echo "AMPBRIDGE_KEYSTORE=$RUNNER_TEMP/ampbridge.p12" >> "$GITHUB_ENV"
+      - name: Build and test
+        env:
+          AMPBRIDGE_STORE_PASSWORD: ${{ secrets.AMPBRIDGE_STORE_PASSWORD }}
+        run: gradle --no-daemon -PampbridgePhysicalAcceptance=true :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
       - run: sha256sum app/build/outputs/apk/debug/app-debug.apk > app/build/outputs/apk/debug/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
@@ -32,3 +52,25 @@ jobs:
             app/build/outputs/apk/debug/app-debug.apk
             app/build/outputs/apk/debug/SHA256SUMS.txt
           if-no-files-found: error
+  publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ampbridge-physical-test
+          path: dist
+      - name: Publish versioned APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts)
+          test -n "$version"
+          mv dist/app-debug.apk dist/AmpBridge.apk
+          (cd dist && sha256sum AmpBridge.apk > SHA256SUMS.txt)
+          gh release create "v$version" dist/AmpBridge.apk dist/SHA256SUMS.txt --target "$GITHUB_SHA" --title "AmpBridge v$version - Physical Test" --notes "Physical test build; power control disabled." --latest
