@@ -10,16 +10,33 @@ import android.widget.Button
 
 class MainActivity : Activity() {
     private lateinit var selectedTarget: TextView
+    private lateinit var admissionStatus: TextView
+    private val statusHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val statusTick = object : Runnable {
+        override fun run() {
+            if (!foreground) return
+            val target = RuntimePreferences.target(this@MainActivity)
+            val accepted = target != null && DurableAcceptanceStore.load(this@MainActivity, target) != null
+            admissionStatus.setText(when {
+                !SetupKeyCapture.connected -> R.string.product_service_disconnected
+                accepted -> R.string.product_acceptance_saved
+                else -> R.string.product_locked
+            })
+            statusHandler.postDelayed(this, 1000L)
+        }
+    }
     @Volatile private var screenGeneration = 0L
     @Volatile private var foreground = false
     override fun onStop() {
         foreground = false
+        statusHandler.removeCallbacks(statusTick)
         screenGeneration++
         super.onStop()
     }
     override fun onStart() {
         super.onStart()
         foreground = true
+        statusHandler.post(statusTick)
         val target = RuntimePreferences.target(this)
         selectedTarget.text = if (target == null) getString(R.string.settings_no_target)
             else getString(R.string.settings_target, target.model, target.host)
@@ -38,7 +55,8 @@ class MainActivity : Activity() {
         layout.addView(TextView(this).apply { text = version; textSize = 16f })
         selectedTarget = TextView(this).apply { textSize = 20f }
         layout.addView(selectedTarget)
-        layout.addView(TextView(this).apply { setText(R.string.product_locked); textSize = 16f })
+        admissionStatus = TextView(this).apply { setText(R.string.product_locked); textSize = 16f }
+        layout.addView(admissionStatus)
         val powerPrefs = getSharedPreferences("diagnostic_settings", MODE_PRIVATE)
         for ((label, key) in listOf(R.string.power_sync_wake to "pref_power_on",
             R.string.power_sync_standby to "pref_power_off")) {
