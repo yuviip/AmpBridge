@@ -12,7 +12,7 @@ internal object PhysicalAcceptanceFactory {
     ): AcceptanceWorker? {
         if (!ownerApproved || maximumTestVolume !in 1..96) return null
         if (RuntimeTarget.parse(target.host, target.model, target.mac) != target) return null
-        val admission = PhysicalAdmissionSession(target)
+        val admission = PhysicalAdmissionSession(target, physical = true)
         if (!admission.approve(true)) return null
         val runner = ControlledAcceptanceRunner(target, RotelDriver(target.host),
             AcceptanceObservation(target)::read, admission, maximumTestVolume)
