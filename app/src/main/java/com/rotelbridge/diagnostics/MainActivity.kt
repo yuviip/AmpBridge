@@ -11,6 +11,7 @@ import android.widget.Button
 class MainActivity : Activity() {
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
     private lateinit var history: TextView
+    private var probeGeneration = 0L
     private val refresh = object : Runnable {
         override fun run() {
             history.text = DiagnosticEvents.snapshot().ifEmpty { "Waiting for volume events..." }
@@ -51,11 +52,12 @@ class MainActivity : Activity() {
             setText(preferences.getString("rotel_ipv4", ""))
         }
         layout.addView(ip)
-        val result = TextView(this)
-        layout.addView(Button(this).apply {
+        val result = TextView(this).apply { text = "Connection not checked in this session" }
+        val probeButton = Button(this).apply {
             text = "Read Rotel volume (no changes)"
             setOnClickListener {
                 val host = ip.text.toString()
+                val token = ++probeGeneration
                 isEnabled = false
                 result.text = "Connecting..."
                 Thread {
@@ -65,20 +67,32 @@ class MainActivity : Activity() {
                     }
                     catch (e: Exception) { "Probe failed: " + (e.message ?: e.javaClass.simpleName) }
                     runOnUiThread {
-                        if (!isDestroyed) {
+                        if (!isDestroyed && token == probeGeneration) {
                             if (message.startsWith("Rotel response: ") && ip.text.toString() == host) {
                                 preferences.edit().putString("rotel_ipv4", host.trim()).apply()
                             }
-                            result.text = message; isEnabled = true
+                            result.text = message + "\nLast check only — not continuous monitoring"; isEnabled = true
                         }
                     }
                 }.start()
             }
+        }
+        layout.addView(probeButton)
+        ip.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                probeGeneration++
+                probeButton.isEnabled = true
+                result.text = "Address changed — connection not checked"
+            }
+            override fun afterTextChanged(s: android.text.Editable?) {}
         })
         layout.addView(result)
         layout.addView(Button(this).apply {
             text = "Forget saved address"
             setOnClickListener {
+                probeGeneration++
+                probeButton.isEnabled = true
                 preferences.edit().remove("rotel_ipv4").apply()
                 ip.setText("")
                 result.text = "Saved address cleared"
