@@ -59,7 +59,10 @@ class SetupActivity : Activity() {
     private val capture: (VolumeCommand?, Boolean) -> Unit = { command, power ->
         if (rehearsal) {
             if (command != null) acceptanceUi.observe(command)
-            if (command != null && command == rehearsalExpected) rehearsalConfirm?.isEnabled = true
+            if (command != null && command == rehearsalExpected) {
+                rehearsalConfirm?.isEnabled = true
+                rehearsalConfirm?.requestFocus()
+            }
         } else {
         val previous = wizard.step
         if (command != null) wizard.observe(command, true)
@@ -148,6 +151,7 @@ class SetupActivity : Activity() {
         content.addView(this)
     }
     private fun welcome() {
+        invalidateSearch()
         cancelRehearsal()
         pendingCandidate = null
         getSharedPreferences("wizard_diagnostic_result", MODE_PRIVATE).edit().clear().apply()
@@ -266,6 +270,6 @@ class SetupActivity : Activity() {
         if (pendingCandidate != null) permissionScreen()
         else if (wizard.target != null && wizard.step != SetupWizard.Step.COMPLETE && (!accessibilityEnabled() || !SetupKeyCapture.connected)) welcome()
     }
-    override fun onPause() { if (rehearsal) { cancelRehearsal(); keyScreen() }; connectionHandler.removeCallbacks(connectionCheck); SetupKeyCapture.detach(capture); super.onPause() }
+    override fun onPause() { invalidateSearch(); if (rehearsal) { cancelRehearsal(); keyScreen() }; connectionHandler.removeCallbacks(connectionCheck); SetupKeyCapture.detach(capture); super.onPause() }
     override fun onStop() { invalidateSearch(); super.onStop() }
 }
