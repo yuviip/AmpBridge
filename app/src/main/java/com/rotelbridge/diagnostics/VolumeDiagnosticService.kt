@@ -8,6 +8,14 @@ import android.util.Log
 class VolumeDiagnosticService : AccessibilityService() {
     private var registered = false
     private val runtime = AmplifierServiceRuntime()
+    private val preferencesChanged = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        reloadLockedSession()
+    }
+    private fun reloadLockedSession() {
+        runtime.reset()
+        val target = RuntimePreferences.target(this) ?: return
+        runtime.replace(RotelDriver(target.host), RuntimePreferences.requested(this), RuntimePreferences.admission())
+    }
     private val screenReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: android.content.Context, intent: android.content.Intent) {
             if (intent.action == android.content.Intent.ACTION_SCREEN_ON ||
@@ -34,6 +42,7 @@ class VolumeDiagnosticService : AccessibilityService() {
             unregisterReceiver(screenReceiver)
             registered = false
         }
+        unregisterPreferenceListeners()
         SetupKeyCapture.connected = false
         runtime.close()
         super.onDestroy()
@@ -41,15 +50,23 @@ class VolumeDiagnosticService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
     override fun onInterrupt() { runtime.reset() }
+    private fun unregisterPreferenceListeners() {
+        for (name in listOf("wizard_diagnostic_result", "diagnostic_settings"))
+            getSharedPreferences(name, MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(preferencesChanged)
+    }
     override fun onUnbind(intent: android.content.Intent?): Boolean {
         SetupKeyCapture.connected = false
         runtime.reset()
+        unregisterPreferenceListeners()
         return super.onUnbind(intent)
     }
     override fun onServiceConnected() {
         super.onServiceConnected()
         SetupKeyCapture.connected = true
-        runtime.reset()
+        unregisterPreferenceListeners()
+        for (name in listOf("wizard_diagnostic_result", "diagnostic_settings"))
+            getSharedPreferences(name, MODE_PRIVATE).registerOnSharedPreferenceChangeListener(preferencesChanged)
+        reloadLockedSession()
         Log.i("RotelDiag", "SERVICE_CONNECTED")
         DiagnosticEvents.add("SERVICE_CONNECTED")
         if (!registered) {
