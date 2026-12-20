@@ -12,6 +12,7 @@ class MainActivity : Activity() {
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
     private lateinit var history: TextView
     private var probeGeneration = 0L
+    private var statusBusy = false
     private val refresh = object : Runnable {
         override fun run() {
             history.text = DiagnosticEvents.snapshot().ifEmpty { "Waiting for volume events..." }
@@ -129,6 +130,43 @@ class MainActivity : Activity() {
         layout.addView(TextView(this).apply {
             text = "Live control: LOCKED — physical acceptance required"
             textSize = 18f
+        })
+        val status = TextView(this).apply { text = "Amplifier status: not checked" }
+        val accessibility = TextView(this)
+        layout.addView(accessibility)
+        layout.addView(status)
+        layout.addView(Button(this).apply {
+            text = "Refresh read-only status"
+            setOnClickListener {
+                val enabled = getSystemService(android.view.accessibility.AccessibilityManager::class.java)
+                    .getEnabledAccessibilityServiceList(android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+                    .any { it.resolveInfo.serviceInfo.packageName == packageName &&
+                        it.resolveInfo.serviceInfo.name == VolumeDiagnosticService::class.java.name }
+                accessibility.text = "Accessibility enabled: " + enabled + " (not proof of key capture)"
+                if (statusBusy) return@setOnClickListener
+                statusBusy = true
+                isEnabled = false
+                val host = ip.text.toString()
+                val token = probeGeneration
+                status.text = "Reading status..."
+                Thread {
+                    val message = try {
+                        val s = RotelStatusProbe.read(host)
+                        "Response: " + (if (s.responding) "received" else "none") +
+                            "\nPower: " + (s.power ?: "unknown") +
+                            "\nVolume: " + (s.volume ?: "unknown") +
+                            "\nMute: " + (s.mute ?: "unknown") +
+                            "\nSnapshot only; fields queried separately"
+                    } catch (_: Exception) { "Status unavailable — check address" }
+                    runOnUiThread {
+                        statusBusy = false
+                        if (!isDestroyed) {
+                            isEnabled = true
+                            status.text = if (token == probeGeneration && host == ip.text.toString()) message else "Address changed — refresh required"
+                        }
+                    }
+                }.start()
+            }
         })
         history = TextView(this).apply { textSize = 16f }
         layout.addView(history)
