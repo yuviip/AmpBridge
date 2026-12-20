@@ -5,6 +5,8 @@ internal class AcceptanceReceipt private constructor(
     val target: RuntimeTarget,
     private val session: PhysicalAdmissionSession
 ) {
+    fun revoke() = session.revoke()
+
     fun evidence(current: RuntimeTarget): AdmissionEvidence {
         if (current != target) {
             session.revoke()
