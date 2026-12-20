@@ -2,7 +2,7 @@ package com.rotelbridge.diagnostics
 
 /** Candidate facade; not wired to the diagnostic service. */
 internal class AmplifierSession(private val driver: AmplifierDriver) : AutoCloseable {
-    private val core = SessionCore(ControlEngineCore(
+    private val core = SessionCore(ControlEngineCore<AmplifierStatus>(
         { command -> (driver.sendOnce(command) as? AmplifierOutcome.Observed)?.status },
         { commands -> driver.descriptor.capabilities.containsAll(commands) }
     ))
