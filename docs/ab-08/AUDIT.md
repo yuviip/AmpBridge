@@ -1,0 +1,5 @@
+# Initial pinned audit
+
+Verified at 0706249473a130ec369875b3cce033a78ff4c735: manifest has exported accessibility service, BIND_ACCESSIBILITY_SERVICE and metadata; XML requests key filtering and denies window content. Service constructs executor, runtime and handler before onCreate; trace begins at onCreate. Connected flag set before initialization completes; catch path omits listener/callback cleanup. Key callback has no explicit readiness check. Trace uses synchronous commit. Workflow signs debug APK, enables physical acceptance flag, does not pin signer fingerprint, and regenerates checksum at publication. Review artifact integrity and secret scoping in H. No causal attribution to Sony yet. Tree listing inspected; full content/history secret scan, runtime/transport/UI/update review pending.
+
+Sources: https://developer.android.com/reference/android/accessibilityservice/AccessibilityService.html ; https://support.google.com/android/answer/12623953 . Android lifecycle and restricted settings documented; exact Sony policy unverified.
