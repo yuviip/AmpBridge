@@ -6,7 +6,8 @@ internal class ControlledAcceptanceRunner(
     private val driver: AmplifierDriver,
     private val observe: () -> Pair<RuntimeTarget, AmplifierStatus>?,
     private val session: PhysicalAdmissionSession,
-    private val maximumTestVolume: Int
+    private val maximumTestVolume: Int,
+    private val gate: DiagnosticProbeGate = DiagnosticProbeGate.shared
 ) {
     private var stopped = false
 
@@ -14,6 +15,7 @@ internal class ControlledAcceptanceRunner(
         explicitlyConfirmed: Boolean): Boolean {
         if (stopped) return false
         if (!explicitlyConfirmed || !keyVerified) return stop()
+        if (!gate.acquire()) return stop()
         return try {
             val (identity, before) = observe() ?: return stop()
             val scale = driver.descriptor.volumeScale ?: return stop()
@@ -30,6 +32,7 @@ internal class ControlledAcceptanceRunner(
                 VolumeCommand.DOWN -> AmplifierCommand.VOLUME_DOWN
                 VolumeCommand.MUTE -> AmplifierCommand.TOGGLE_MUTE
             }
+            if (!session.evidence(target).ownerApproved || Thread.currentThread().isInterrupted) return stop()
             val result = driver.sendOnce(operation) as? AmplifierOutcome.Observed ?: return stop()
             val (afterIdentity, after) = observe() ?: return stop()
             val verified = afterIdentity == target && after.poweredOn == true &&
@@ -43,6 +46,7 @@ internal class ControlledAcceptanceRunner(
             if (!verified) return stop()
             session.record(command, afterIdentity, keyVerified, true)
         } catch (_: Exception) { stop() }
+        finally { gate.release() }
     }
 
     private fun stop(): Boolean {
