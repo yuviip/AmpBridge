@@ -19,7 +19,9 @@ internal class RuntimeBinding private constructor(
                         when (command) {
                             AmplifierCommand.VOLUME_UP, AmplifierCommand.VOLUME_DOWN -> evidence.volumeKeysVerified
                             AmplifierCommand.TOGGLE_MUTE -> evidence.muteKeyVerified
-                            else -> false
+                            AmplifierCommand.POWER_ON -> evidence.wakeSignalVerified && evidence.networkWakeVerified
+                            AmplifierCommand.POWER_OFF -> evidence.standbySignalVerified &&
+                                evidence.standbyRecoveryVerified && evidence.networkWakeVerified
                         }
                 })
             return RuntimeBinding(driver, target, receipt)
