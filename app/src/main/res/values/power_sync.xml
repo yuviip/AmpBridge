@@ -1,0 +1,5 @@
+<resources>
+<string name="power_sync_wake">Turn on amplifier with TV</string>
+<string name="power_sync_standby">Put amplifier in standby with TV</string>
+<string name="power_sync_pending">Power synchronization requires physical verification before it can be enabled.</string>
+</resources>
