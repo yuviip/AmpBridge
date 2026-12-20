@@ -8,13 +8,22 @@ import android.util.Log
 class VolumeDiagnosticService : AccessibilityService() {
     private var registered = false
     private val runtime = AmplifierServiceRuntime()
+    private var recoveryRunner: AmplifierRecoveryRunner? = null
+    private fun resetSession() {
+        recoveryRunner?.close()
+        recoveryRunner = null
+        runtime.reset()
+    }
     private val preferencesChanged = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-        reloadLockedSession()
+        if (SetupKeyCapture.connected) reloadLockedSession()
     }
     private fun reloadLockedSession() {
-        runtime.reset()
+        resetSession()
         val target = RuntimePreferences.target(this) ?: return
         runtime.replace(RotelDriver(target.host), RuntimePreferences.requested(this), RuntimePreferences.admission())
+        val probe = RuntimeRecoveryProbe()
+        recoveryRunner = AmplifierRecoveryRunner(runtime, { probe.observe(target) },
+            android.os.SystemClock::elapsedRealtime)
     }
     private val screenReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: android.content.Context, intent: android.content.Intent) {
@@ -44,19 +53,20 @@ class VolumeDiagnosticService : AccessibilityService() {
         }
         unregisterPreferenceListeners()
         SetupKeyCapture.connected = false
+        resetSession()
         runtime.close()
         super.onDestroy()
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
-    override fun onInterrupt() { runtime.reset() }
+    override fun onInterrupt() { resetSession() }
     private fun unregisterPreferenceListeners() {
         for (name in listOf("wizard_diagnostic_result", "diagnostic_settings"))
             getSharedPreferences(name, MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(preferencesChanged)
     }
     override fun onUnbind(intent: android.content.Intent?): Boolean {
         SetupKeyCapture.connected = false
-        runtime.reset()
+        resetSession()
         unregisterPreferenceListeners()
         return super.onUnbind(intent)
     }
