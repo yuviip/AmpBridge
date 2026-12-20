@@ -18,7 +18,7 @@ internal data class ControlSettings(
 
 /** Legacy fixture facade; no service activation. */
 internal class UnifiedControlEngine(send: (Operation) -> RotelFeedbackTransport.Outcome) : AutoCloseable {
-    private val core = ControlEngineCore(
+    private val core = ControlEngineCore<String>(
         { command ->
             val op = when(command) {
                 AmplifierCommand.VOLUME_UP -> Operation.UP
