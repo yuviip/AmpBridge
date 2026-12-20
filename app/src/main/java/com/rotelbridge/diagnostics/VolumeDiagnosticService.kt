@@ -107,7 +107,13 @@ class VolumeDiagnosticService : AccessibilityService() {
         Log.i("RotelDiag", message)
     }
 
+    override fun onCreate() {
+        super.onCreate()
+        ServiceStartupTrace.record(this, "onCreate")
+    }
+
     override fun onDestroy() {
+        ServiceStartupTrace.record(this, "onDestroy")
         if (registered) {
             unregisterReceiver(screenReceiver)
             registered = false
@@ -129,6 +135,7 @@ class VolumeDiagnosticService : AccessibilityService() {
             getSharedPreferences(name, MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(preferencesChanged)
     }
     override fun onUnbind(intent: android.content.Intent?): Boolean {
+        ServiceStartupTrace.record(this, "onUnbind")
         RuntimeAdmissionStore.onPublished = null
         RuntimeAdmissionStore.clear()
         SetupKeyCapture.connected = false
@@ -137,7 +144,9 @@ class VolumeDiagnosticService : AccessibilityService() {
         return super.onUnbind(intent)
     }
     override fun onServiceConnected() {
+        ServiceStartupTrace.record(this, "onServiceConnected entry")
         super.onServiceConnected()
+        try {
         SetupKeyCapture.connected = true
         RuntimeAdmissionStore.onPublished = { if (SetupKeyCapture.connected) reloadLockedSession() }
         unregisterPreferenceListeners()
@@ -159,6 +168,14 @@ class VolumeDiagnosticService : AccessibilityService() {
             registered = true
         }
         recordPowerSignal("SERVICE_BASELINE")
+        ServiceStartupTrace.record(this, "onServiceConnected complete")
+        } catch (e: Exception) {
+            ServiceStartupTrace.record(this, "Startup error: " + e.javaClass.simpleName + ": " + e.message)
+            SetupKeyCapture.connected = false
+            RuntimeAdmissionStore.clear()
+            resetSession()
+            Log.e("RotelDiag", "Service startup failed", e)
+        }
     }
     override fun onKeyEvent(event: KeyEvent): Boolean {
         if (event.keyCode in setOf(KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_MUTE, KeyEvent.KEYCODE_MUTE, KeyEvent.KEYCODE_POWER, KeyEvent.KEYCODE_TV_POWER)) {
