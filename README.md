@@ -12,7 +12,7 @@ Diagnostic CI passed on commit a9505ede (run 50570640859). Unit tests, debug APK
 | RV-01 | Build Kotlin diagnostic APK and CI | Done (CI verified) |
 | RV-02 | Read-only key capture and network probe | Implemented; mock TCP tests passed; device verification pending |
 | RV-03 | On-site feasibility gate | Blocked: physical access |
-| RV-04 | TCP client and bounded command routing with mock tests | Pending |
+| RV-04 | TCP client and bounded command routing with mock tests | In progress: isolated policy and tests authored; CI pending |
 | RV-05 | TV settings UI and explicit activation | Pending |
 | RV-06 | On-site acceptance and rollback | Pending |
 
@@ -30,3 +30,6 @@ Diagnostic APK builds in CI; real remote delivers all three volume keys; read-on
 
 ## Decisions
 D001: Start with an independent minimal diagnostic implementation using public Android APIs; no third-party code copied until license review. D002: Physical-device feasibility precedes production activation. D003: Zero additional hardware budget; direct optical connection is invariant.
+
+## Deferred distribution
+Downloader-compatible direct APK hosting, stable signing and optional update discovery deferred by owner. No public distribution configured.
