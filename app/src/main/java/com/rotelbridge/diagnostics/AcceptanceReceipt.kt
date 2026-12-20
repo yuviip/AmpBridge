@@ -11,7 +11,7 @@ internal class AcceptanceReceipt private constructor(
         fun fromCompleted(target: RuntimeTarget, session: PhysicalAdmissionSession,
             sequence: AcceptanceSequence): AcceptanceReceipt? {
             if (sequence.current() != AcceptanceSequence.Step.COMPLETE) return null
-            val evidence = session.evidence(target)
+            val evidence = session.physicalEvidence(target)
             if (!evidence.ownerApproved || !evidence.endpointVerified ||
                 !evidence.volumeKeysVerified || !evidence.muteKeyVerified) return null
             return AcceptanceReceipt(target, AdmissionEvidence(
