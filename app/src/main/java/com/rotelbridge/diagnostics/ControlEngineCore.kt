@@ -29,9 +29,10 @@ internal class ControlEngineCore<F>(
             VolumeCommand.DOWN -> AmplifierCommand.VOLUME_DOWN
             VolumeCommand.MUTE -> AmplifierCommand.TOGGLE_MUTE
         }
+        if (!down) dispatcher.cancelPendingRepeat(op)
         if (op !in settings.operations()) return false
         if (volume.event(command, down, repeat, nowMs) == null) return false
-        return dispatcher.offer(op)
+        return dispatcher.offer(op, repeat = repeat > 0)
     }
 
     @Synchronized fun powerState(state: TvPowerState): Boolean {
