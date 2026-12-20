@@ -13,5 +13,10 @@ internal object RuntimePreferences {
             powerOff = prefs.getBoolean("pref_power_off", false)
         )
     }
+    fun target(context: Context): RuntimeTarget? {
+        val prefs = context.getSharedPreferences("wizard_diagnostic_result", Context.MODE_PRIVATE)
+        return RuntimeTarget.parse(prefs.getString("host", null),
+            prefs.getString("model", null), prefs.getString("mac", null))
+    }
     fun admission(): AdmissionEvidence = AdmissionEvidence()
 }
