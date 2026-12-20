@@ -10,8 +10,16 @@ import android.widget.Button
 
 class MainActivity : Activity() {
     private lateinit var selectedTarget: TextView
+    @Volatile private var screenGeneration = 0L
+    @Volatile private var foreground = false
+    override fun onStop() {
+        foreground = false
+        screenGeneration++
+        super.onStop()
+    }
     override fun onStart() {
         super.onStart()
+        foreground = true
         val target = RuntimePreferences.target(this)
         selectedTarget.text = if (target == null) getString(R.string.settings_no_target)
             else getString(R.string.settings_target, target.model, target.host)
@@ -25,11 +33,16 @@ class MainActivity : Activity() {
             setPadding(inset, inset, inset, inset)
         }
         layout.addView(TextView(this).apply { setText(R.string.product_settings); textSize = 30f })
+        @Suppress("DEPRECATION")
+        val version = packageManager.getPackageInfo(packageName, 0).versionName ?: ""
+        layout.addView(TextView(this).apply { text = version; textSize = 16f })
         selectedTarget = TextView(this).apply { textSize = 20f }
         layout.addView(selectedTarget)
         layout.addView(TextView(this).apply { setText(R.string.product_locked); textSize = 16f })
         fun action(label: Int, run: () -> Unit): Button = Button(this).apply {
             setText(label)
+            isFocusable = true
+            minHeight = (56 * resources.displayMetrics.density).toInt()
             setOnClickListener { run() }
             layout.addView(this)
         }
@@ -90,12 +103,13 @@ class MainActivity : Activity() {
                 .setNegativeButton(R.string.settings_cancel, null)
                 .setPositiveButton(R.string.update_install) { _, _ ->
                     installButton.isEnabled = false
+                    val token = screenGeneration
                     updateStatus.setText(R.string.update_preparing)
                     Thread {
                         var file: java.io.File? = null
                         val staged = try {
                             file = UpdateCheck.downloadAvailable(applicationContext, manifest)
-                            if (isDestroyed || isFinishing) false
+                            if (!foreground || token != screenGeneration) false
                             else UpdateInstaller.stage(this@MainActivity, file, manifest)
                         } catch (_: Exception) { false }
                         finally { file?.delete() }
