@@ -41,3 +41,6 @@ Runs 50583212095 and 50583288142 completed successfully. Isolated RV-04 implemen
 
 ## Owner-approved scope expansion: power synchronization
 Mute remains part of MVP. Add RV-10: verify Sony standby/wake lifecycle signals and official Rotel discrete power protocol; implement isolated power synchronization with independent opt-in, no toggle, no stale replay, no automatic power-on at app launch, and mock tests. RV-11: on-site acceptance for TV wake/standby, background execution and recovery. No live activation until physical gates pass. Optical audio path remains unchanged. Power synchronization is planned, not implemented.
+
+## Unified engine checkpoint
+CI run 50584567973 succeeded for commit 21c314d (40 authored unit tests). The diagnostic UI now stores four independent control preferences; they are not activation permissions and are never consumed by the accessibility service. Restart does not arm control. Latest UI change awaits CI and physical D-pad validation.
