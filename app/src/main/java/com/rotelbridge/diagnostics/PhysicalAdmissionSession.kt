@@ -3,7 +3,7 @@ package com.rotelbridge.diagnostics
 /** In-memory acceptance state. No preference can manufacture physical evidence.
  * Observations must come from the controlled test runner, not wizard completion.
  */
-internal class PhysicalAdmissionSession(private val target: RuntimeTarget) {
+internal class PhysicalAdmissionSession(private val target: RuntimeTarget, private val physical: Boolean = false) {
     private var approved = false
     private var endpoint = false
     private var up = false
@@ -46,6 +46,10 @@ internal class PhysicalAdmissionSession(private val target: RuntimeTarget) {
         if (closed) return AdmissionEvidence()
         return AdmissionEvidence(ownerApproved = approved, endpointVerified = endpoint,
             volumeKeysVerified = up && down, muteKeyVerified = mute)
+    }
+
+    @Synchronized fun physicalEvidence(current: RuntimeTarget): AdmissionEvidence {
+        return if (physical) evidence(current) else AdmissionEvidence()
     }
 
     @Synchronized fun revoke() {
