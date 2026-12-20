@@ -8,7 +8,7 @@ Diagnostic build remains read-only. No live session is constructed by the Androi
 - Release the volume probe busy state even when its result is stale.
 
 ## Open findings before live admission
-- A busy dispatcher or rate-limited initial press currently passes through to TV even while armed. Distinguish unavailable from deliberate throttling; verify gesture ownership in tests.
+- FIXED in candidate session: admitted gestures remain owned during throttling or busy transport. Tests added; CI pending.
 - Socket writes lack an explicit write deadline. In-flight commands cannot be guaranteed cancelled after disable.
 - Recovery probe must verify the fixed endpoint and required capabilities; a response alone is not device identity.
 - Activity recreation can overlap a previous instance's probe; move ownership to a lifecycle-safe shared worker.
@@ -17,3 +17,6 @@ Diagnostic build remains read-only. No live session is constructed by the Androi
 - No persistent authorization or automatic power replay. No optical audio changes.
 
 CI success is not physical acceptance. Latest review changes require CI verification.
+
+## Continuous volume MVP
+Owner requires continuous volume up/down while held. Android repeat events drive bounded sends (250 ms minimum spacing, no backlog); release stops new sends, not an already admitted in-flight write. Mute never repeats. Verify actual repeat delivery, cadence and release on Sony hardware; if repeat events are absent, design a bounded hold timer only after physical evidence.
