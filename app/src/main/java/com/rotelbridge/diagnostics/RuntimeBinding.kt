@@ -12,8 +12,24 @@ internal class RuntimeBinding private constructor(
     companion object {
         fun create(target: RuntimeTarget, receipt: AcceptanceReceipt): RuntimeBinding? {
             val identity = RuntimeIdentity.fromReceipt(target, receipt) ?: return null
-            return RuntimeBinding(RotelDriver(target.host, runtimeIdentity = identity,
-                runtimeGate = DiagnosticProbeGate.shared), target, receipt)
+            val delegate = RotelDriver(target.host, runtimeIdentity = identity,
+                runtimeGate = DiagnosticProbeGate.shared)
+            val guarded = object : AmplifierDriver {
+                override val descriptor = delegate.descriptor
+                override fun readStatus() = delegate.readStatus()
+                override fun sendOnce(command: AmplifierCommand): AmplifierOutcome {
+                    val evidence = receipt.evidence(target)
+                    val allowed = evidence.ownerApproved && evidence.endpointVerified &&
+                        when (command) {
+                            AmplifierCommand.VOLUME_UP, AmplifierCommand.VOLUME_DOWN -> evidence.volumeKeysVerified
+                            AmplifierCommand.TOGGLE_MUTE -> evidence.muteKeyVerified
+                            else -> false
+                        }
+                    if (!allowed) return AmplifierOutcome.Unsupported
+                    return delegate.sendOnce(command)
+                }
+            }
+            return RuntimeBinding(guarded, target, receipt)
         }
     }
 }
