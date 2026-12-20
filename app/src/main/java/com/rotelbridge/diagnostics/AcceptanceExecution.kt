@@ -20,6 +20,9 @@ internal class AcceptanceExecution(private val sequence: AcceptanceSequence) {
         }
     }
 
+    @Synchronized fun receipt(target: RuntimeTarget): AcceptanceReceipt? =
+        if (cancelled || busy) null else sequence.receipt(target)
+
     fun cancel() {
         synchronized(this) { cancelled = true }
         sequence.cancel()
