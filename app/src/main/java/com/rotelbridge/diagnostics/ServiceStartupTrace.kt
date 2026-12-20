@@ -27,9 +27,18 @@ internal object ServiceStartupTrace {
                 it.resolveInfo.serviceInfo.name == component.className } == true
         val history = context.getSharedPreferences("service_startup_trace", Context.MODE_PRIVATE)
             .getString("history", "").orEmpty()
+        val probe = ComponentName(context, BindingProbeService::class.java)
+        val probeConfigured = Settings.Secure.getString(context.contentResolver,
+            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty().split(':')
+            .any { ComponentName.unflattenFromString(it) == probe }
+        val probeEnabled = manager?.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+            ?.any { it.resolveInfo.serviceInfo.packageName == context.packageName &&
+                it.resolveInfo.serviceInfo.name == probe.className } == true
         return "Android API: ${android.os.Build.VERSION.SDK_INT}\n" +
             "Configured: $configured | Enabled: $enabled\n" +
             "Connected: ${SetupKeyCapture.connected}\n" +
-            "Startup trace:\n" + history.ifBlank { "No service startup recorded" }
+            "Startup trace:\n" + history.ifBlank { "No service startup recorded" } + "\n\n" +
+            "Binding probe configured: $probeConfigured | Enabled: $probeEnabled\n" +
+            "Binding probe connected: ${BindingProbeService.connected}"
     }
 }
