@@ -164,7 +164,7 @@ class SetupActivity : Activity() {
         }
         content.addView(ceiling)
         content.addView(TextView(this).apply { setText(R.string.acceptance_consent_locked) })
-        // Deliberately no physical factory call or persisted consent in this build.
+        // Physical factory is gated until the controlled test build is approved.
         val proceed = button(R.string.wizard_continue) {
             val limit = AcceptanceConsent.ceiling(confirmed.isChecked, ceiling.text.toString())
             if (limit != null && accessibilityEnabled() && SetupKeyCapture.connected) rehearse(VolumeCommand.UP, limit)
@@ -232,8 +232,10 @@ class SetupActivity : Activity() {
         invalidateSearch()
         cancelRehearsal()
         pendingCandidate = null
+        RuntimeAdmissionStore.clear()
+        getSharedPreferences("diagnostic_settings", MODE_PRIVATE).edit().clear().commit()
+        getSharedPreferences("wizard_diagnostic_result", MODE_PRIVATE).edit().clear().commit()
         DurableAcceptanceStore.clear(this)
-        getSharedPreferences("wizard_diagnostic_result", MODE_PRIVATE).edit().clear().apply()
         wizard.reset()
         screen(R.string.wizard_welcome)
         button(R.string.wizard_continue) { wizard.start(); discover() }.requestFocus()
@@ -281,7 +283,7 @@ class SetupActivity : Activity() {
         content.addView(TextView(this).apply { text = "Rotel RC-1590MKII" })
         val ip = EditText(this).apply {
             hint = "IPv4"
-            inputType = android.text.InputType.TYPE_CLASS_PHONE
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             setSingleLine(true)
         }
         content.addView(ip)
