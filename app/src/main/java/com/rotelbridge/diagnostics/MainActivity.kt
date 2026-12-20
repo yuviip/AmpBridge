@@ -87,11 +87,17 @@ class MainActivity : Activity() {
                 .setNegativeButton(R.string.settings_cancel, null)
                 .setPositiveButton(R.string.settings_reset_action) { _, _ ->
                     RuntimeAdmissionStore.clear()
-                    getSharedPreferences("diagnostic_settings", MODE_PRIVATE).edit().clear().commit()
-                    getSharedPreferences("wizard_diagnostic_result", MODE_PRIVATE).edit().clear().commit()
-                    DurableAcceptanceStore.clear(this)
+                    val controlsCleared = getSharedPreferences("diagnostic_settings", MODE_PRIVATE).edit().clear().commit()
+                    val targetCleared = getSharedPreferences("wizard_diagnostic_result", MODE_PRIVATE).edit().clear().commit()
+                    val acceptanceCleared = DurableAcceptanceStore.clear(this)
                     DiagnosticEvents.clear()
-                    selectedTarget.setText(R.string.settings_no_target)
+                    if (controlsCleared && targetCleared && acceptanceCleared) {
+                        selectedTarget.setText(R.string.settings_no_target)
+                    } else {
+                        android.app.AlertDialog.Builder(this)
+                            .setMessage(R.string.reset_storage_failed)
+                            .setPositiveButton(android.R.string.ok, null).show()
+                    }
                 }.show()
         }
         val updateStatus = TextView(this)
