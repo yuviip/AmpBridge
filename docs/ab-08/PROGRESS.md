@@ -9,3 +9,5 @@ B: publication callback routed through guarded reload; restore callback requires
 C in progress: startup history bounded to 64 x 160 characters, process IDs added, own-package API 30+ historical exit metadata (max five) displayed on demand and on screen start, worker result fenced on stop. Two history tests added, not executed. Localization, report state distinctions and Android verification pending.
 
 C: independent registered/configured/enabled/connected observations for both services, unknown on observation exceptions, explicit clipboard report with app/Android version and patch, no target address or raw network/key history. Exit refresh single-flight; report composition test added. Build, localization, TV clipboard usability and lifecycle refresh behavior pending.
+
+C: localized new report controls (English/Hebrew), LTR technical snapshot, large scrollable photo report dialog, and lifecycle-aware single-flight exit refresh with fresh snapshot required for copy/photo. Existing legacy diagnostics labels remain partly English; TV focus, dialog sizing and Android build verification pending.

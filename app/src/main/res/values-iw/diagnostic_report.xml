@@ -1,0 +1,10 @@
+<resources>
+    <string name="diag_exit_loading">קורא היסטוריית סיום תהליכים…</string>
+    <string name="diag_exit_refresh">רענון היסטוריית סיום תהליכים</string>
+    <string name="diag_copy">העתקת דוח אבחון</string>
+    <string name="diag_copied">דוח האבחון הועתק</string>
+    <string name="diag_photo">הצגת דוח לצילום</string>
+    <string name="diag_accessibility">פתיחת הגדרות נגישות</string>
+    <string name="diag_clear_events">ניקוי אירועים</string>
+    <string name="diag_wait_keys">ממתין לאירועי ווליום…</string>
+</resources>

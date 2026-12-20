@@ -15,6 +15,8 @@ class DiagnosticsActivity : Activity() {
     private lateinit var exitReport: TextView
     private var exitGeneration = 0L
     private var reportBusy = false
+    private var screenStarted = false
+    private var exitSnapshot: String? = null
     private lateinit var selectedTarget: TextView
     private var probeGeneration = 0L
     private val gate = DiagnosticProbeGate.shared
@@ -23,12 +25,14 @@ class DiagnosticsActivity : Activity() {
     private val refresh = object : Runnable {
         override fun run() {
             serviceReport.text = ServiceStartupTrace.report(this@DiagnosticsActivity)
-            history.text = DiagnosticEvents.snapshot().ifEmpty { "Waiting for volume events..." }
+            history.text = DiagnosticEvents.snapshot().ifEmpty { getString(R.string.diag_wait_keys) }
             handler.postDelayed(this, 500)
         }
     }
     override fun onStart() {
         super.onStart()
+        screenStarted = true
+        exitSnapshot = null
         val target = RuntimePreferences.target(this)
         selectedTarget.text = if (target == null) getString(R.string.settings_no_target)
             else getString(R.string.settings_target, target.model, target.host)
@@ -36,24 +40,48 @@ class DiagnosticsActivity : Activity() {
         refreshExitReport()
     }
     override fun onStop() {
+        screenStarted = false
+        exitSnapshot = null
         exitGeneration++
         handler.removeCallbacks(refresh)
         super.onStop()
     }
 
     private fun refreshExitReport() {
+        if (!screenStarted) return
+        exitSnapshot = null
+        exitReport.setText(R.string.diag_exit_loading)
         if (reportBusy) return
         reportBusy = true
         val token = ++exitGeneration
-        exitReport.text = "Reading process exit history..."
         val context = applicationContext
         Thread {
             val report = ProcessExitDiagnostics.report(context)
             runOnUiThread {
                 reportBusy = false
-                if (!isDestroyed && token == exitGeneration) exitReport.text = report
+                if (!isDestroyed && screenStarted) {
+                    if (token == exitGeneration) {
+                        exitSnapshot = report
+                        exitReport.text = report
+                    } else {
+                        refreshExitReport()
+                    }
+                }
             }
         }.start()
+    }
+
+    private fun currentReport(): String? {
+        val exits = exitSnapshot
+        if (reportBusy || exits == null) {
+            android.widget.Toast.makeText(this, R.string.diag_exit_loading, android.widget.Toast.LENGTH_SHORT).show()
+            return null
+        }
+        return UnifiedDiagnosticReport.compose(
+            ServiceStartupTrace.report(this), exits,
+            android.os.Build.VERSION.RELEASE, android.os.Build.VERSION.SECURITY_PATCH,
+            packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+        )
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -71,33 +99,45 @@ class DiagnosticsActivity : Activity() {
             text = "READ-ONLY MODE — Live control locked until device acceptance. Optical audio is unchanged."
             textSize = 16f
         })
-        serviceReport = TextView(this).apply { textSize = 16f; text = ServiceStartupTrace.report(this@DiagnosticsActivity) }
+        serviceReport = TextView(this).apply { textDirection = android.view.View.TEXT_DIRECTION_LTR; textSize = 16f; text = ServiceStartupTrace.report(this@DiagnosticsActivity) }
         layout.addView(serviceReport)
-        exitReport = TextView(this).apply { textSize = 16f }
+        exitReport = TextView(this).apply { textDirection = android.view.View.TEXT_DIRECTION_LTR; textSize = 16f }
         layout.addView(exitReport)
         layout.addView(Button(this).apply {
-            text = "Refresh process exit history"
+            setText(R.string.diag_exit_refresh)
             setOnClickListener { refreshExitReport() }
         })
         layout.addView(Button(this).apply {
-            text = "Copy diagnostic report"
+            setText(R.string.diag_copy)
             setOnClickListener {
-                if (reportBusy) {
-                    android.widget.Toast.makeText(this@DiagnosticsActivity, "Wait for exit history", android.widget.Toast.LENGTH_SHORT).show()
-                    return@setOnClickListener
-                }
-                val report = UnifiedDiagnosticReport.compose(
-                    ServiceStartupTrace.report(this@DiagnosticsActivity),
-                    exitReport.text.toString(),
-                    android.os.Build.VERSION.RELEASE,
-                    android.os.Build.VERSION.SECURITY_PATCH,
-                    packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
-                )
+                val report = currentReport() ?: return@setOnClickListener
                 val clipboard = getSystemService(android.content.ClipboardManager::class.java)
                 if (clipboard != null) {
                     clipboard.setPrimaryClip(android.content.ClipData.newPlainText("AmpBridge diagnostics", report))
-                    android.widget.Toast.makeText(this@DiagnosticsActivity, "Diagnostic report copied", android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(this@DiagnosticsActivity, getString(R.string.diag_copied), android.widget.Toast.LENGTH_SHORT).show()
                 }
+            }
+        })
+        layout.addView(Button(this).apply {
+            setText(R.string.diag_photo)
+            setOnClickListener {
+                val report = currentReport() ?: return@setOnClickListener
+                val content = TextView(this@DiagnosticsActivity).apply {
+                    text = report
+                    textSize = 20f
+                    textDirection = android.view.View.TEXT_DIRECTION_LTR
+                    setPadding(24, 16, 24, 16)
+                }
+                val scroll = android.widget.ScrollView(this@DiagnosticsActivity).apply {
+                    isFocusable = true
+                    addView(content)
+                }
+                android.app.AlertDialog.Builder(this@DiagnosticsActivity)
+                    .setTitle(R.string.diag_photo)
+                    .setView(scroll)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show()
+                scroll.requestFocus()
             }
         })
         val preferences = getSharedPreferences("diagnostic_settings", MODE_PRIVATE)
@@ -108,11 +148,11 @@ class DiagnosticsActivity : Activity() {
             setOnClickListener { startActivity(Intent(this@DiagnosticsActivity, SetupActivity::class.java)) }
         })
         layout.addView(Button(this).apply {
-            text = "Open accessibility settings"
+            setText(R.string.diag_accessibility)
             setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         })
         layout.addView(Button(this).apply {
-            text = "Clear events"
+            setText(R.string.diag_clear_events)
             setOnClickListener { DiagnosticEvents.clear() }
         })
         val ip = android.widget.EditText(this).apply {

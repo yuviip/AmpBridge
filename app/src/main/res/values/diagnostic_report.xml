@@ -1,0 +1,10 @@
+<resources>
+    <string name="diag_exit_loading">Reading process exit history…</string>
+    <string name="diag_exit_refresh">Refresh process exit history</string>
+    <string name="diag_copy">Copy diagnostic report</string>
+    <string name="diag_copied">Diagnostic report copied</string>
+    <string name="diag_photo">View report for photos</string>
+    <string name="diag_accessibility">Open accessibility settings</string>
+    <string name="diag_clear_events">Clear events</string>
+    <string name="diag_wait_keys">Waiting for volume events…</string>
+</resources>
