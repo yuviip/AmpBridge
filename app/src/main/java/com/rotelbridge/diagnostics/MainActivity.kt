@@ -12,6 +12,7 @@ class MainActivity : Activity() {
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
     private lateinit var history: TextView
     private var probeGeneration = 0L
+    private val gate = DiagnosticProbeGate.shared
     private var statusBusy = false
     private var volumeBusy = false
     private val refresh = object : Runnable {
@@ -59,7 +60,7 @@ class MainActivity : Activity() {
         val probeButton = Button(this).apply {
             text = "Read Rotel volume (no changes)"
             setOnClickListener {
-                if (volumeBusy || statusBusy) { result.text = "Another check is running"; return@setOnClickListener }
+                if (volumeBusy || statusBusy || !gate.acquire()) { result.text = "Another check is running"; return@setOnClickListener }
                 volumeBusy = true
                 val host = ip.text.toString()
                 val token = ++probeGeneration
@@ -71,6 +72,7 @@ class MainActivity : Activity() {
                         "Rotel response: " + response
                     }
                     catch (e: Exception) { "Probe failed: " + (e.message ?: e.javaClass.simpleName) }
+                    finally { gate.release() }
                     runOnUiThread {
                         volumeBusy = false
                         if (!isDestroyed) isEnabled = true
@@ -149,7 +151,7 @@ class MainActivity : Activity() {
                     .any { it.resolveInfo.serviceInfo.packageName == packageName &&
                         it.resolveInfo.serviceInfo.name == VolumeDiagnosticService::class.java.name }
                 accessibility.text = "Accessibility enabled: " + enabled + " (not proof of key capture)"
-                if (statusBusy || volumeBusy) { status.text = "Another check is running"; return@setOnClickListener }
+                if (statusBusy || volumeBusy || !gate.acquire()) { status.text = "Another check is running"; return@setOnClickListener }
                 statusBusy = true
                 isEnabled = false
                 val host = ip.text.toString()
@@ -164,6 +166,7 @@ class MainActivity : Activity() {
                             "\nMute: " + (s.mute ?: "unknown") +
                             "\nSnapshot only; fields queried separately"
                     } catch (_: Exception) { "Status unavailable — check address" }
+                    finally { gate.release() }
                     runOnUiThread {
                         statusBusy = false
                         if (!isDestroyed) {
