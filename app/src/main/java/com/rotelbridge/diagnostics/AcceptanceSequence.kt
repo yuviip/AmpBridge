@@ -9,6 +9,10 @@ internal class AcceptanceSequence(
     private var step = Step.UP
     private var busy = false
     @Synchronized fun current(): Step = step
+    @Synchronized fun receipt(target: RuntimeTarget): AcceptanceReceipt? {
+        if (step != Step.COMPLETE || busy) return null
+        return AcceptanceReceipt.fromEvidence(target, admission.physicalEvidence(target))
+    }
     @Synchronized fun cancel() {
         step = Step.CANCELLED
         admission.revoke()
