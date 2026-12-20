@@ -6,6 +6,7 @@ internal class ManualTargetVerification(
     private val status: (String) -> RotelStatusProbe.Status = RotelStatusProbe::read
 ) {
     sealed interface Result {
+        object Busy : Result
         object InvalidAddress : Result
         object UnsupportedDriver : Result
         object Unreachable : Result
@@ -16,6 +17,12 @@ internal class ManualTargetVerification(
     }
 
     fun verify(driverId: String, host: String, expectedMac: String? = null): Result {
+        if (!DiagnosticProbeGate.shared.acquire()) return Result.Busy
+        try { return verifyExclusive(driverId, host, expectedMac) }
+        finally { DiagnosticProbeGate.shared.release() }
+    }
+
+    private fun verifyExclusive(driverId: String, host: String, expectedMac: String?): Result {
         if (driverId != "rotel-rc1590mkii") return Result.UnsupportedDriver
         val endpoint = try { RotelStatusProbe.privateEndpoint(host) }
             catch (_: IllegalArgumentException) { return Result.InvalidAddress }
