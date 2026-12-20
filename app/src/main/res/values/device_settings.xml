@@ -1,0 +1,5 @@
+<resources>
+    <string name="device_app_details">Open AmpBridge app details</string>
+    <string name="device_settings_unavailable">Settings screen unavailable on this device.</string>
+    <string name="device_accessibility_hint">In Accessibility, select Rotel volume diagnostics and enable it. Return here to check the connection. If Android blocks the setting, open app details to inspect the restriction.</string>
+</resources>

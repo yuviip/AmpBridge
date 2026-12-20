@@ -69,7 +69,7 @@ class MainActivity : Activity() {
             startActivity(Intent(this, SetupActivity::class.java))
         }.requestFocus()
         action(R.string.product_accessibility) {
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            DeviceSettingsNavigation.accessibility(this)
         }
         action(R.string.settings_reset) {
             android.app.AlertDialog.Builder(this)
@@ -123,6 +123,7 @@ class MainActivity : Activity() {
             val manifest = selectedUpdate ?: return@setOnClickListener
             if (!packageManager.canRequestPackageInstalls()) {
                 updateStatus.setText(R.string.update_permission)
+                DeviceSettingsNavigation.installPermission(this)
                 return@setOnClickListener
             }
             android.app.AlertDialog.Builder(this)

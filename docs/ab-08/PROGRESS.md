@@ -33,3 +33,5 @@ F: authored runtime/driver/loopback recovery integration scenario: uncertain app
 G started: removed power preference switches from diagnostics; reset clears legacy power flags. Localized remaining control preference labels and admission explanation in English/Hebrew. Read-only power status and diagnostic wizard observation remain unchanged pending review. No Android build or TV navigation test run.
 
 G: setup wizard now completes after ordered volume up/down/mute observation; power capture ignored by UI and legacy saved power observation explicitly false. Legacy enum/methods retained for compatibility but no active transition enters POWER. Updated wizard regression, not run. No admission change.
+
+G: public settings navigation helper opens accessibility, package-specific app details and unknown-source install permission with OEM fallback and localized failure message. Setup retains existing onResume permission recheck. No overlay permission requested (accessibility overlay architecture), no restricted-settings bypass, no automatic installation. Exact Sony screens and D-pad behavior unverified.

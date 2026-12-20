@@ -1,0 +1,5 @@
+<resources>
+    <string name="device_app_details">פתיחת פרטי AmpBridge</string>
+    <string name="device_settings_unavailable">מסך ההגדרות אינו זמין במכשיר זה.</string>
+    <string name="device_accessibility_hint">בהגדרות הנגישות יש לבחור Rotel volume diagnostics ולהפעיל אותו. חזרו לכאן לבדיקת החיבור. אם Android חוסם את ההגדרה, פתחו את פרטי האפליקציה לבדיקת ההגבלה.</string>
+</resources>

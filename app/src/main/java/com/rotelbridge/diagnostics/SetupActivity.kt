@@ -329,6 +329,7 @@ class SetupActivity : Activity() {
         val candidate = pendingCandidate ?: return
         screen(R.string.wizard_permission)
         content.addView(TextView(this).apply { setText(R.string.wizard_permission_detail) })
+        content.addView(TextView(this).apply { setText(R.string.device_accessibility_hint) })
         if (accessibilityEnabled() && SetupKeyCapture.connected) {
             button(R.string.wizard_continue) {
                 if (accessibilityEnabled() && SetupKeyCapture.connected && wizard.select(candidate, true)) {
@@ -338,9 +339,10 @@ class SetupActivity : Activity() {
             }.requestFocus()
         } else {
             button(R.string.wizard_open_settings) {
-                startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                DeviceSettingsNavigation.accessibility(this)
             }.requestFocus()
         }
+        button(R.string.device_app_details) { DeviceSettingsNavigation.appDetails(this) }
         button(R.string.wizard_retry) { permissionScreen() }
         button(R.string.wizard_cancel) { pendingCandidate = null; selection(emptyList(), true) }
     }
