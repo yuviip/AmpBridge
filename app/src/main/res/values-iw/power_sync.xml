@@ -1,0 +1,5 @@
+<resources>
+<string name="power_sync_wake">הדלקת המגבר עם הטלוויזיה</string>
+<string name="power_sync_standby">העברת המגבר למצב המתנה עם כיבוי הטלוויזיה</string>
+<string name="power_sync_pending">סנכרון החשמל דורש אימות פיזי לפני שניתן להפעילו.</string>
+</resources>
