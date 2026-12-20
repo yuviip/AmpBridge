@@ -15,16 +15,57 @@ class SetupActivity : Activity() {
     private val connectionHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val connectionCheck = object : Runnable {
         override fun run() {
-            if (wizard.target != null && wizard.step != SetupWizard.Step.COMPLETE &&
+            if (wizard.target != null && (rehearsal || wizard.step != SetupWizard.Step.COMPLETE) &&
                 (!SetupKeyCapture.connected || !accessibilityEnabled())) welcome()
             connectionHandler.postDelayed(this, 500)
         }
     }
+    private val acceptanceUi = AcceptanceUiState()
+    private var rehearsal = false
+    private var rehearsalExpected: VolumeCommand? = null
+    private var rehearsalConfirm: Button? = null
+
+    private fun cancelRehearsal() {
+        acceptanceUi.cancel()
+        rehearsal = false
+        rehearsalExpected = null
+        rehearsalConfirm = null
+    }
+
+    private fun rehearse(command: VolumeCommand) {
+        cancelRehearsal()
+        rehearsal = true
+        rehearsalExpected = command
+        acceptanceUi.begin(command)
+        screen(when (command) {
+            VolumeCommand.UP -> R.string.wizard_volume_up
+            VolumeCommand.DOWN -> R.string.wizard_volume_down
+            VolumeCommand.MUTE -> R.string.wizard_mute
+        })
+        content.addView(TextView(this).apply { setText(R.string.wizard_locked) })
+        rehearsalConfirm = button(R.string.wizard_continue) {
+            val ticket = acceptanceUi.confirm()
+            if (ticket != null && acceptanceUi.complete(ticket)) {
+                when (command) {
+                    VolumeCommand.UP -> rehearse(VolumeCommand.DOWN)
+                    VolumeCommand.DOWN -> rehearse(VolumeCommand.MUTE)
+                    VolumeCommand.MUTE -> { cancelRehearsal(); keyScreen() }
+                }
+            }
+        }.apply { isEnabled = false }
+        button(R.string.wizard_cancel) { cancelRehearsal(); keyScreen() }.requestFocus()
+    }
+
     private val capture: (VolumeCommand?, Boolean) -> Unit = { command, power ->
+        if (rehearsal) {
+            if (command != null) acceptanceUi.observe(command)
+            if (command != null && command == rehearsalExpected) rehearsalConfirm?.isEnabled = true
+        } else {
         val previous = wizard.step
         if (command != null) wizard.observe(command, true)
         if (power) wizard.observePower(true)
         if (previous != wizard.step || (power && wizard.step == SetupWizard.Step.POWER)) keyScreen()
+    }
     }
     private fun keyScreen() {
         val title = when (wizard.step) {
@@ -80,7 +121,7 @@ class SetupActivity : Activity() {
             runOnUiThread {
                 if (!isDestroyed && !isFinishing && generation == token) {
                     status.setText(if (ready) R.string.acceptance_ready else R.string.acceptance_failed)
-                    button(R.string.wizard_continue) { keyScreen() }.requestFocus()
+                    button(R.string.wizard_continue) { if (ready && accessibilityEnabled() && SetupKeyCapture.connected) rehearse(VolumeCommand.UP) else keyScreen() }.requestFocus()
                 }
             }
         }.start()
@@ -107,6 +148,7 @@ class SetupActivity : Activity() {
         content.addView(this)
     }
     private fun welcome() {
+        cancelRehearsal()
         pendingCandidate = null
         getSharedPreferences("wizard_diagnostic_result", MODE_PRIVATE).edit().clear().apply()
         wizard.reset()
@@ -224,6 +266,6 @@ class SetupActivity : Activity() {
         if (pendingCandidate != null) permissionScreen()
         else if (wizard.target != null && wizard.step != SetupWizard.Step.COMPLETE && (!accessibilityEnabled() || !SetupKeyCapture.connected)) welcome()
     }
-    override fun onPause() { connectionHandler.removeCallbacks(connectionCheck); SetupKeyCapture.detach(capture); super.onPause() }
+    override fun onPause() { if (rehearsal) { cancelRehearsal(); keyScreen() }; connectionHandler.removeCallbacks(connectionCheck); SetupKeyCapture.detach(capture); super.onPause() }
     override fun onStop() { invalidateSearch(); super.onStop() }
 }
