@@ -38,6 +38,29 @@ class MainActivity : Activity() {
             text = "Clear events"
             setOnClickListener { DiagnosticEvents.clear() }
         })
+        val ip = android.widget.EditText(this).apply {
+            hint = "Rotel LAN IPv4 address"
+            inputType = android.text.InputType.TYPE_CLASS_PHONE
+            setSingleLine(true)
+        }
+        layout.addView(ip)
+        val result = TextView(this)
+        layout.addView(Button(this).apply {
+            text = "Read Rotel volume (no changes)"
+            setOnClickListener {
+                val host = ip.text.toString()
+                isEnabled = false
+                result.text = "Connecting..."
+                Thread {
+                    val message = try { "Rotel response: " + RotelProbe.queryVolume(host) }
+                    catch (e: Exception) { "Probe failed: " + (e.message ?: e.javaClass.simpleName) }
+                    runOnUiThread {
+                        if (!isDestroyed) { result.text = message; isEnabled = true }
+                    }
+                }.start()
+            }
+        })
+        layout.addView(result)
         history = TextView(this).apply { textSize = 16f }
         layout.addView(android.widget.ScrollView(this).apply { addView(history) }, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(layout)
