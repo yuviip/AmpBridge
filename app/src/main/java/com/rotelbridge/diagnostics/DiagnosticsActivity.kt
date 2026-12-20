@@ -14,6 +14,7 @@ class DiagnosticsActivity : Activity() {
     private lateinit var history: TextView
     private lateinit var exitReport: TextView
     private var exitGeneration = 0L
+    private var reportBusy = false
     private lateinit var selectedTarget: TextView
     private var probeGeneration = 0L
     private val gate = DiagnosticProbeGate.shared
@@ -41,12 +42,15 @@ class DiagnosticsActivity : Activity() {
     }
 
     private fun refreshExitReport() {
+        if (reportBusy) return
+        reportBusy = true
         val token = ++exitGeneration
         exitReport.text = "Reading process exit history..."
         val context = applicationContext
         Thread {
             val report = ProcessExitDiagnostics.report(context)
             runOnUiThread {
+                reportBusy = false
                 if (!isDestroyed && token == exitGeneration) exitReport.text = report
             }
         }.start()
@@ -74,6 +78,27 @@ class DiagnosticsActivity : Activity() {
         layout.addView(Button(this).apply {
             text = "Refresh process exit history"
             setOnClickListener { refreshExitReport() }
+        })
+        layout.addView(Button(this).apply {
+            text = "Copy diagnostic report"
+            setOnClickListener {
+                if (reportBusy) {
+                    android.widget.Toast.makeText(this@DiagnosticsActivity, "Wait for exit history", android.widget.Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                val report = UnifiedDiagnosticReport.compose(
+                    ServiceStartupTrace.report(this@DiagnosticsActivity),
+                    exitReport.text.toString(),
+                    android.os.Build.VERSION.RELEASE,
+                    android.os.Build.VERSION.SECURITY_PATCH,
+                    packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+                )
+                val clipboard = getSystemService(android.content.ClipboardManager::class.java)
+                if (clipboard != null) {
+                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("AmpBridge diagnostics", report))
+                    android.widget.Toast.makeText(this@DiagnosticsActivity, "Diagnostic report copied", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
         })
         val preferences = getSharedPreferences("diagnostic_settings", MODE_PRIVATE)
         selectedTarget = TextView(this).apply { textSize = 18f }

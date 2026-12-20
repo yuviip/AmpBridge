@@ -16,29 +16,35 @@ internal object ServiceStartupTrace {
         } catch (_: Exception) { }
     }
 
+    private fun observe(action: () -> Boolean?): String = try {
+        action()?.toString() ?: "unknown"
+    } catch (_: Exception) { "unknown" }
+
     fun report(context: Context): String {
-        val component = ComponentName(context, VolumeDiagnosticService::class.java)
-        val configured = Settings.Secure.getString(context.contentResolver,
-            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty().split(':')
-            .any { ComponentName.unflattenFromString(it) == component }
         val manager = context.getSystemService(AccessibilityManager::class.java)
-        val enabled = manager?.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
-            ?.any { it.resolveInfo.serviceInfo.packageName == context.packageName &&
-                it.resolveInfo.serviceInfo.name == component.className } == true
-        val history = context.getSharedPreferences("service_startup_trace", Context.MODE_PRIVATE)
-            .getString("history", "").orEmpty()
-        val probe = ComponentName(context, BindingProbeService::class.java)
-        val probeConfigured = Settings.Secure.getString(context.contentResolver,
-            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty().split(':')
-            .any { ComponentName.unflattenFromString(it) == probe }
-        val probeEnabled = manager?.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
-            ?.any { it.resolveInfo.serviceInfo.packageName == context.packageName &&
-                it.resolveInfo.serviceInfo.name == probe.className } == true
+        fun state(type: Class<*>, connected: Boolean): String {
+            val component = ComponentName(context, type)
+            fun matches(info: AccessibilityServiceInfo): Boolean =
+                info.resolveInfo.serviceInfo.packageName == context.packageName &&
+                    info.resolveInfo.serviceInfo.name == component.className
+            val registered = observe { manager?.installedAccessibilityServiceList?.any(::matches) }
+            val configured = observe {
+                Settings.Secure.getString(context.contentResolver,
+                    Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty().split(':')
+                    .any { ComponentName.unflattenFromString(it) == component }
+            }
+            val enabled = observe {
+                manager?.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)?.any(::matches)
+            }
+            return "Registered: $registered | Configured: $configured | Enabled: $enabled\nConnected: $connected"
+        }
+        val history = try {
+            context.getSharedPreferences("service_startup_trace", Context.MODE_PRIVATE)
+                .getString("history", "").orEmpty()
+        } catch (_: Exception) { "History unavailable" }
         return "Android API: ${android.os.Build.VERSION.SDK_INT}\n" +
-            "Configured: $configured | Enabled: $enabled\n" +
-            "Connected: ${SetupKeyCapture.connected}\n" +
-            "Startup trace:\n" + history.ifBlank { "No service startup recorded" } + "\n\n" +
-            "Binding probe configured: $probeConfigured | Enabled: $probeEnabled\n" +
-            "Binding probe connected: ${BindingProbeService.connected}"
+            "Primary service:\n" + state(VolumeDiagnosticService::class.java, SetupKeyCapture.connected) +
+            "\nBinding probe:\n" + state(BindingProbeService::class.java, BindingProbeService.connected) +
+            "\nStartup trace:\n" + history.ifBlank { "No service startup recorded" }
     }
 }
