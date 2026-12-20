@@ -7,6 +7,7 @@ import android.util.Log
 
 class VolumeDiagnosticService : AccessibilityService() {
     private var registered = false
+    private val bridge = ServiceEventBridge()
     private val screenReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: android.content.Context, intent: android.content.Intent) {
             if (intent.action == android.content.Intent.ACTION_SCREEN_ON ||
@@ -19,6 +20,11 @@ class VolumeDiagnosticService : AccessibilityService() {
     private fun recordPowerSignal(signal: String) {
         val pm = getSystemService(android.os.PowerManager::class.java)
         val message = "POWER_SIGNAL=$signal interactive=${pm?.isInteractive} elapsedMs=${android.os.SystemClock.elapsedRealtime()}"
+        bridge.power(when (pm?.isInteractive) {
+            true -> TvPowerState.AWAKE
+            false -> TvPowerState.STANDBY
+            null -> TvPowerState.UNKNOWN
+        })
         DiagnosticEvents.add(message)
         Log.i("RotelDiag", message)
     }
@@ -28,13 +34,15 @@ class VolumeDiagnosticService : AccessibilityService() {
             unregisterReceiver(screenReceiver)
             registered = false
         }
+        bridge.close()
         super.onDestroy()
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
-    override fun onInterrupt() = Unit
+    override fun onInterrupt() { bridge.reset() }
     override fun onServiceConnected() {
         super.onServiceConnected()
+        bridge.reset()
         Log.i("RotelDiag", "SERVICE_CONNECTED")
         DiagnosticEvents.add("SERVICE_CONNECTED")
         if (!registered) {
@@ -55,6 +63,15 @@ class VolumeDiagnosticService : AccessibilityService() {
         if (event.keyCode in setOf(KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_MUTE, KeyEvent.KEYCODE_MUTE, KeyEvent.KEYCODE_POWER, KeyEvent.KEYCODE_TV_POWER)) {
             DiagnosticEvents.add("key=${KeyEvent.keyCodeToString(event.keyCode)} action=${event.action} repeat=${event.repeatCount}")
             Log.i("RotelDiag", "key=${KeyEvent.keyCodeToString(event.keyCode)} action=${event.action} repeat=${event.repeatCount}")
+        }
+        val command = when (event.keyCode) {
+            KeyEvent.KEYCODE_VOLUME_UP -> VolumeCommand.UP
+            KeyEvent.KEYCODE_VOLUME_DOWN -> VolumeCommand.DOWN
+            KeyEvent.KEYCODE_VOLUME_MUTE, KeyEvent.KEYCODE_MUTE -> VolumeCommand.MUTE
+            else -> null
+        }
+        if (command != null && (event.action == KeyEvent.ACTION_DOWN || event.action == KeyEvent.ACTION_UP)) {
+            bridge.key(command, event.action == KeyEvent.ACTION_DOWN, event.repeatCount, android.os.SystemClock.elapsedRealtime())
         }
         return false
     }
