@@ -83,6 +83,7 @@ class VolumeDiagnosticService : AccessibilityService() {
             registered = false
         }
         unregisterPreferenceListeners()
+        RuntimeAdmissionStore.onPublished = null
         SetupKeyCapture.connected = false
         RuntimeAdmissionStore.clear()
         resetSession()
@@ -91,7 +92,7 @@ class VolumeDiagnosticService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
-    override fun onInterrupt() { resetSession() }
+    override fun onInterrupt() { RuntimeAdmissionStore.clear(); resetSession() }
     private fun unregisterPreferenceListeners() {
         for (name in listOf("wizard_diagnostic_result", "diagnostic_settings"))
             getSharedPreferences(name, MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(preferencesChanged)
@@ -105,6 +106,7 @@ class VolumeDiagnosticService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         SetupKeyCapture.connected = true
+        RuntimeAdmissionStore.onPublished = { if (SetupKeyCapture.connected) reloadLockedSession() }
         unregisterPreferenceListeners()
         for (name in listOf("wizard_diagnostic_result", "diagnostic_settings"))
             getSharedPreferences(name, MODE_PRIVATE).registerOnSharedPreferenceChangeListener(preferencesChanged)
