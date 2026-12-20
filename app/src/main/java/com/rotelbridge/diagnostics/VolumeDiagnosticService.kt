@@ -9,7 +9,32 @@ class VolumeDiagnosticService : AccessibilityService() {
     private var registered = false
     private val runtime = AmplifierServiceRuntime()
     private var recoveryRunner: AmplifierRecoveryRunner? = null
+    private val overlayHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var overlay: VolumeOverlayView? = null
+    private var overlayScale: VolumeScale? = null
+    private var reconnectToast: android.widget.Toast? = null
+    private val feedback = OverlayFeedbackController(
+        { frame -> overlay?.show(frame) },
+        { overlay?.clear(); reconnectToast?.cancel(); reconnectToast = null },
+        {
+            reconnectToast?.cancel()
+            reconnectToast = android.widget.Toast.makeText(this, R.string.osd_reconnected,
+                android.widget.Toast.LENGTH_SHORT).also { it.show() }
+        }
+    )
+    private val overlayTick = object : Runnable {
+        override fun run() {
+            if (!SetupKeyCapture.connected || overlay == null) return
+            feedback.update(runtime.status(), overlayScale, android.os.SystemClock.elapsedRealtime())
+            overlayHandler.postDelayed(this, 100L)
+        }
+    }
     private fun resetSession() {
+        overlayHandler.removeCallbacks(overlayTick)
+        feedback.reset()
+        overlay?.close()
+        overlay = null
+        overlayScale = null
         recoveryRunner?.close()
         recoveryRunner = null
         runtime.reset()
@@ -20,7 +45,11 @@ class VolumeDiagnosticService : AccessibilityService() {
     private fun reloadLockedSession() {
         resetSession()
         val target = RuntimePreferences.target(this) ?: return
-        runtime.replace(RotelDriver(target.host), RuntimePreferences.requested(this), RuntimePreferences.admission())
+        val driver = RotelDriver(target.host)
+        runtime.replace(driver, RuntimePreferences.requested(this), RuntimePreferences.admission())
+        overlayScale = driver.descriptor.volumeScale
+        overlay = VolumeOverlayView(this)
+        overlayHandler.post(overlayTick)
         val probe = RuntimeRecoveryProbe()
         recoveryRunner = AmplifierRecoveryRunner(runtime, { probe.observe(target) },
             android.os.SystemClock::elapsedRealtime)
