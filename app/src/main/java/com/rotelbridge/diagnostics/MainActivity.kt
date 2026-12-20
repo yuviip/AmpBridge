@@ -39,6 +39,17 @@ class MainActivity : Activity() {
         selectedTarget = TextView(this).apply { textSize = 20f }
         layout.addView(selectedTarget)
         layout.addView(TextView(this).apply { setText(R.string.product_locked); textSize = 16f })
+        val powerPrefs = getSharedPreferences("diagnostic_settings", MODE_PRIVATE)
+        for ((label, key) in listOf(R.string.power_sync_wake to "pref_power_on",
+            R.string.power_sync_standby to "pref_power_off")) {
+            layout.addView(android.widget.Switch(this).apply {
+                setText(label)
+                isChecked = powerPrefs.getBoolean(key, false)
+                isEnabled = false
+                isFocusable = true
+            })
+        }
+        layout.addView(TextView(this).apply { setText(R.string.power_sync_pending) })
         fun action(label: Int, run: () -> Unit): Button = Button(this).apply {
             setText(label)
             isFocusable = true
