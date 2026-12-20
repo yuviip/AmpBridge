@@ -12,6 +12,30 @@ class SetupActivity : Activity() {
     private lateinit var content: LinearLayout
     private var pendingCandidate: ManualTargetVerification.Result.Candidate? = null
 
+    private val capture: (VolumeCommand?, Boolean) -> Unit = { command, power ->
+        val previous = wizard.step
+        if (command != null) wizard.observe(command, true)
+        if (power) wizard.observePower(true)
+        if (previous != wizard.step || (power && wizard.step == SetupWizard.Step.POWER)) keyScreen()
+    }
+    private fun keyScreen() {
+        val title = when (wizard.step) {
+            SetupWizard.Step.VOLUME_UP -> R.string.wizard_volume_up
+            SetupWizard.Step.VOLUME_DOWN -> R.string.wizard_volume_down
+            SetupWizard.Step.MUTE -> R.string.wizard_mute
+            SetupWizard.Step.POWER -> R.string.wizard_power
+            SetupWizard.Step.COMPLETE -> R.string.wizard_complete
+            else -> return
+        }
+        screen(title)
+        if (wizard.step == SetupWizard.Step.POWER) {
+            button(if (wizard.powerKeyObserved) R.string.wizard_continue else R.string.wizard_skip) {
+                wizard.finishPower(); keyScreen()
+            }.requestFocus()
+        }
+        button(R.string.wizard_cancel) { welcome() }.requestFocus()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         welcome()
@@ -131,9 +155,7 @@ class SetupActivity : Activity() {
             button(R.string.wizard_continue) {
                 if (accessibilityEnabled() && wizard.select(candidate, true)) {
                     pendingCandidate = null
-                    screen(R.string.wizard_volume_up)
-                    content.addView(TextView(this).apply { setText(R.string.wizard_capture_pending) })
-                    button(R.string.wizard_cancel) { welcome() }.requestFocus()
+                    keyScreen()
                 } else permissionScreen()
             }.requestFocus()
         } else {
@@ -145,7 +167,9 @@ class SetupActivity : Activity() {
     }
     override fun onResume() {
         super.onResume()
+        SetupKeyCapture.attach(capture)
         if (pendingCandidate != null) permissionScreen()
     }
+    override fun onPause() { SetupKeyCapture.detach(capture); super.onPause() }
     override fun onStop() { invalidateSearch(); super.onStop() }
 }
