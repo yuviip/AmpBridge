@@ -4,13 +4,13 @@ package com.rotelbridge.diagnostics
 internal class RotelDriver(
     host: String,
     private val read: () -> RotelStatusProbe.Status = { RotelStatusProbe.read(host) },
-    private val send: (RotelFeedbackTransport.Operation) -> RotelFeedbackTransport.Outcome =
-        RotelFeedbackTransport.privateLan(host)::sendOnce,
+    private val send: ((RotelFeedbackTransport.Operation) -> RotelFeedbackTransport.Outcome)? = null,
     private val runtimeIdentity: EndpointRecoveryAdmission.Identity? = null,
     private val runtimeGate: DiagnosticProbeGate? = null,
     private val maySend: (AmplifierCommand) -> Boolean = { true },
     private val readField: ((RotelStatusProbe.Field) -> String?)? = null
 ) : AmplifierDriver {
+    private val transport = if (send == null) RotelFeedbackTransport.privateLan(host) else null
     override val descriptor = DeviceDescriptor(
         "rotel-rc1590mkii", "Rotel RC-1590MKII", host.trim(),
         AmplifierCommand.entries.toSet(), VolumeScale(0,96,"step"), runtimeIdentity
@@ -34,7 +34,7 @@ internal class RotelDriver(
         if (gate != null && !gate.acquire()) return AmplifierOutcome.Uncertain
         try {
             if (Thread.currentThread().isInterrupted || !maySend(command)) return AmplifierOutcome.Unsupported
-            val outcome = send(op)
+            val outcome = send?.invoke(op) ?: transport!!.sendGuarded(op) { maySend(command) }
         if (outcome !is RotelFeedbackTransport.Outcome.Observed) return AmplifierOutcome.Uncertain
         val frame = outcome.frame
         val status = when(command) {

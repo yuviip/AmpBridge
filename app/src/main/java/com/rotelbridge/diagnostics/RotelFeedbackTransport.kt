@@ -15,8 +15,11 @@ internal class RotelFeedbackTransport private constructor(private val endpoint: 
         object Uncertain : Outcome
     }
 
-    @Synchronized fun sendOnce(operation: Operation): Outcome {
+    fun sendOnce(operation: Operation): Outcome = sendGuarded(operation) { true }
+
+    @Synchronized fun sendGuarded(operation: Operation, permitted: () -> Boolean): Outcome {
         return try {
+            if (Thread.currentThread().isInterrupted || !permitted()) return Outcome.Uncertain
             Socket().use { socket ->
                 val watchdog = deadlineWorker.schedule({
                     try { socket.close() } catch (_: IOException) {}
@@ -24,6 +27,7 @@ internal class RotelFeedbackTransport private constructor(private val endpoint: 
                 try {
                 socket.connect(endpoint, 1000)
                 socket.getOutputStream().apply {
+                    if (Thread.currentThread().isInterrupted || !permitted()) return Outcome.Uncertain
                     write(operation.wire.toByteArray(Charsets.US_ASCII))
                     flush()
                 }
