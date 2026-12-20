@@ -6,6 +6,7 @@ internal class AmplifierServiceRuntime : AutoCloseable {
     private var closed = false
     private var generation = 0L
     private var activity = 0L
+    private var expectedIdentity: EndpointRecoveryAdmission.Identity? = null
     data class HealthTicket(val generation: Long, val activity: Long, val capabilities: ControlSettings)
 
     @Synchronized fun healthTicket(expectedGeneration: Long): HealthTicket? {
@@ -17,7 +18,8 @@ internal class AmplifierServiceRuntime : AutoCloseable {
 
     @Synchronized fun completeHealth(ticket: HealthTicket, observation: EndpointRecoveryAdmission.Observation) {
         if (closed || ticket.generation != generation || ticket.activity != activity) return
-        if ((ticket.capabilities.volume && !observation.volumeReadable) ||
+        if ((expectedIdentity != null && observation.identity != expectedIdentity) ||
+            (ticket.capabilities.volume && !observation.volumeReadable) ||
             (ticket.capabilities.mute && !observation.muteReadable)) session?.connectionLost()
     }
 
@@ -45,6 +47,7 @@ internal class AmplifierServiceRuntime : AutoCloseable {
         try {
             next.activate(request, evidence)
             session = next
+            expectedIdentity = driver.descriptor.identity
         } catch (failure: Exception) {
             next.close()
             throw failure
@@ -80,6 +83,7 @@ internal class AmplifierServiceRuntime : AutoCloseable {
         generation++
         session?.close()
         session = null
+        expectedIdentity = null
     }
 
     @Synchronized override fun close() {
