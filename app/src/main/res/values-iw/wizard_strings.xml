@@ -14,4 +14,7 @@
     <string name="wizard_skip">דילוג</string>
     <string name="wizard_cancel">ביטול</string>
     <string name="wizard_partial">החיפוש חלקי. ניתן להזין כתובת ידנית.</string>
+    <string name="wizard_checking">בודק את החיבור…</string>
+    <string name="wizard_verified_readonly">אימות לקריאה בלבד הצליח. השליטה עדיין מושבתת.</string>
+    <string name="wizard_verify_failed">האימות נכשל או שבדיקה אחרת פעילה. נסו שוב.</string>
 </resources>
