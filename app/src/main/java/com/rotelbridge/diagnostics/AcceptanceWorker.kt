@@ -17,14 +17,14 @@ internal class AcceptanceWorker(
         if (closed || busy) return false
         busy = true
         executor.execute {
-            val result = try { execution.execute(ticket) } catch (_: Exception) { false }
-            post {
+            val result = try { execution.execute(ticket) } catch (_: Exception) { execution.cancel(); false }
+            try { post {
                 val deliver = synchronized(this) {
                     busy = false
                     !closed
                 }
                 if (deliver) completed(result)
-            }
+            } } catch (_: Exception) { close() }
         }
         return true
     }
