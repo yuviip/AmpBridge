@@ -34,14 +34,16 @@ class VolumeDiagnosticService : AccessibilityService() {
             unregisterReceiver(screenReceiver)
             registered = false
         }
+        SetupKeyCapture.connected = false
         bridge.close()
         super.onDestroy()
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
-    override fun onInterrupt() { bridge.reset() }
+    override fun onInterrupt() { SetupKeyCapture.connected = false; bridge.reset() }
     override fun onServiceConnected() {
         super.onServiceConnected()
+        SetupKeyCapture.connected = true
         bridge.reset()
         Log.i("RotelDiag", "SERVICE_CONNECTED")
         DiagnosticEvents.add("SERVICE_CONNECTED")
@@ -70,6 +72,7 @@ class VolumeDiagnosticService : AccessibilityService() {
             KeyEvent.KEYCODE_VOLUME_MUTE, KeyEvent.KEYCODE_MUTE -> VolumeCommand.MUTE
             else -> null
         }
+        SetupKeyCapture.publish(command, event.keyCode == KeyEvent.KEYCODE_POWER || event.keyCode == KeyEvent.KEYCODE_TV_POWER, event.action == KeyEvent.ACTION_DOWN, event.repeatCount)
         if (command != null && (event.action == KeyEvent.ACTION_DOWN || event.action == KeyEvent.ACTION_UP)) {
             return bridge.key(command, event.action == KeyEvent.ACTION_DOWN, event.repeatCount, android.os.SystemClock.elapsedRealtime())
         }
