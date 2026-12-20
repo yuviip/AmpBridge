@@ -11,6 +11,7 @@ import android.widget.Button
 class MainActivity : Activity() {
     private lateinit var selectedTarget: TextView
     private lateinit var admissionStatus: TextView
+    private lateinit var powerStatus: TextView
     private val statusHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val statusTick = object : Runnable {
         override fun run() {
@@ -22,6 +23,9 @@ class MainActivity : Activity() {
                 accepted -> R.string.product_acceptance_saved
                 else -> R.string.product_locked
             })
+            val evidence = target?.let { RuntimeAdmissionStore.currentEvidence(it) } ?: AdmissionEvidence()
+            powerStatus.setText(if (evidence.wakeSignalVerified && evidence.networkWakeVerified)
+                R.string.power_evidence_observed else R.string.power_sync_pending)
             statusHandler.postDelayed(this, 1000L)
         }
     }
@@ -67,7 +71,8 @@ class MainActivity : Activity() {
                 isFocusable = true
             })
         }
-        layout.addView(TextView(this).apply { setText(R.string.power_sync_pending) })
+        powerStatus = TextView(this).apply { setText(R.string.power_sync_pending) }
+        layout.addView(powerStatus)
         fun action(label: Int, run: () -> Unit): Button = Button(this).apply {
             setText(label)
             isFocusable = true
