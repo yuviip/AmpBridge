@@ -21,4 +21,7 @@
     <string name="wizard_permission_detail">יש להפעיל את שירות האבחון של AmpBridge בהגדרות הנגישות. פעולה זו אינה מפעילה שליטה במגבר.</string>
     <string name="wizard_open_settings">פתיחת הגדרות נגישות</string>
     <string name="wizard_capture_pending">זיהוי כפתורי השלט עדיין אינו מחובר.</string>
+    <string name="wizard_retry">בדיקה חוזרת</string>
+    <string name="wizard_completion_detail">זיהוי השלט הושלם. נדרש אימות פיזי לפני הפעלת השליטה.</string>
+    <string name="wizard_done">סיום</string>
 </resources>
