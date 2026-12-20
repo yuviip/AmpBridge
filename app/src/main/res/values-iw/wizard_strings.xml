@@ -17,4 +17,8 @@
     <string name="wizard_checking">בודק את החיבור…</string>
     <string name="wizard_verified_readonly">אימות לקריאה בלבד הצליח. השליטה עדיין מושבתת.</string>
     <string name="wizard_verify_failed">האימות נכשל או שבדיקה אחרת פעילה. נסו שוב.</string>
+    <string name="wizard_permission">הרשאה לזיהוי השלט</string>
+    <string name="wizard_permission_detail">יש להפעיל את שירות האבחון של AmpBridge בהגדרות הנגישות. פעולה זו אינה מפעילה שליטה במגבר.</string>
+    <string name="wizard_open_settings">פתיחת הגדרות נגישות</string>
+    <string name="wizard_capture_pending">זיהוי כפתורי השלט עדיין אינו מחובר.</string>
 </resources>
