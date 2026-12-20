@@ -102,11 +102,7 @@ class VolumeDiagnosticService : AccessibilityService() {
     private fun recordPowerSignal(signal: String) {
         val pm = getSystemService(android.os.PowerManager::class.java)
         val message = "POWER_SIGNAL=$signal interactive=${pm?.isInteractive} elapsedMs=${android.os.SystemClock.elapsedRealtime()}"
-        runtime.power(when (pm?.isInteractive) {
-            true -> TvPowerState.AWAKE
-            false -> TvPowerState.STANDBY
-            null -> TvPowerState.UNKNOWN
-        })
+        // MVP: screen signals are diagnostic only; power control is deferred.
         DiagnosticEvents.add(message)
         Log.i("RotelDiag", message)
     }
