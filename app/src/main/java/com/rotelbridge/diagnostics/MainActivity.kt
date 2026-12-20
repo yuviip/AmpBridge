@@ -41,6 +41,10 @@ class MainActivity : Activity() {
         })
         val preferences = getSharedPreferences("diagnostic_settings", MODE_PRIVATE)
         layout.addView(Button(this).apply {
+            setText(R.string.wizard_welcome)
+            setOnClickListener { startActivity(Intent(this@MainActivity, SetupActivity::class.java)) }
+        })
+        layout.addView(Button(this).apply {
             text = "Open accessibility settings"
             setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         })
