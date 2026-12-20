@@ -98,6 +98,38 @@ class MainActivity : Activity() {
                 result.text = "Saved address cleared"
             }
         })
+        layout.addView(TextView(this).apply {
+            text = "Planned control preferences"
+            textSize = 22f
+        })
+        layout.addView(TextView(this).apply {
+            text = "Preferences only. Saving these switches never enables live commands, including after restart."
+            textSize = 16f
+        })
+        val switches = listOf(
+            "pref_volume" to "Volume control",
+            "pref_mute" to "Mute control",
+            "pref_power_on" to "Power on with TV",
+            "pref_power_off" to "Standby with TV"
+        ).map { (key, label) ->
+            android.widget.Switch(this).apply {
+                text = label
+                isChecked = preferences.getBoolean(key, false)
+                isFocusable = true
+                setOnCheckedChangeListener { _, checked ->
+                    preferences.edit().putBoolean(key, checked).apply()
+                }
+                layout.addView(this)
+            }
+        }
+        layout.addView(Button(this).apply {
+            text = "Reset control preferences"
+            setOnClickListener { switches.forEach { it.isChecked = false } }
+        })
+        layout.addView(TextView(this).apply {
+            text = "Live control: LOCKED — physical acceptance required"
+            textSize = 18f
+        })
         history = TextView(this).apply { textSize = 16f }
         layout.addView(history)
         setContentView(android.widget.ScrollView(this).apply { addView(layout) })
