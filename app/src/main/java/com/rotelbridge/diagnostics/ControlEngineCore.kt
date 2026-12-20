@@ -1,7 +1,5 @@
 package com.rotelbridge.diagnostics
 
-import com.rotelbridge.diagnostics.AmplifierCommand as Operation
-
 /** Candidate engine only. Caller must independently establish physical admission.
  * No Android service or persistent activation wiring.
  */
@@ -9,7 +7,7 @@ internal class ControlEngineCore<F>(
     send: (AmplifierCommand) -> F?,
     private val supports: (Set<AmplifierCommand>) -> Boolean
 ) : AutoCloseable {
-    private val dispatcher = SerializedCommandDispatcher(send)
+    private val dispatcher = SerializedCommandDispatcher<AmplifierCommand, F>(send)
     private val volume = VolumeRoutingPolicy()
     private val power = PowerSyncPolicy()
     private var settings = AmplifierControlSettings()
@@ -27,9 +25,9 @@ internal class ControlEngineCore<F>(
     @Synchronized fun key(command: VolumeCommand, down: Boolean, repeat: Int, nowMs: Long): Boolean {
         if (!dispatcher.snapshot().armed) { disable(); return false }
         val op = when (command) {
-            VolumeCommand.UP -> Operation.VOLUME_UP
-            VolumeCommand.DOWN -> Operation.VOLUME_DOWN
-            VolumeCommand.MUTE -> Operation.TOGGLE_MUTE
+            VolumeCommand.UP -> AmplifierCommand.VOLUME_UP
+            VolumeCommand.DOWN -> AmplifierCommand.VOLUME_DOWN
+            VolumeCommand.MUTE -> AmplifierCommand.TOGGLE_MUTE
         }
         if (op !in settings.operations()) return false
         if (volume.event(command, down, repeat, nowMs) == null) return false
@@ -39,7 +37,7 @@ internal class ControlEngineCore<F>(
     @Synchronized fun powerState(state: TvPowerState): Boolean {
         if (!dispatcher.snapshot().armed) { disable(); return false }
         val intent = power.observe(state) ?: return false
-        val accepted = dispatcher.offer(if (intent == PowerIntent.ON) Operation.POWER_ON else Operation.POWER_OFF)
+        val accepted = dispatcher.offer(if (intent == PowerIntent.ON) AmplifierCommand.POWER_ON else AmplifierCommand.POWER_OFF)
         // A missed transition must not silently leave synchronization armed.
         if (!accepted) disable()
         return accepted
