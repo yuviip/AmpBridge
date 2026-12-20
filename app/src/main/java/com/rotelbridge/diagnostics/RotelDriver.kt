@@ -1,0 +1,42 @@
+package com.rotelbridge.diagnostics
+
+/** Candidate adapter; protocol and physical admission remain unverified. */
+internal class RotelDriver(
+    host: String,
+    private val read: () -> RotelStatusProbe.Status = { RotelStatusProbe.read(host) },
+    private val send: (RotelFeedbackTransport.Operation) -> RotelFeedbackTransport.Outcome =
+        RotelFeedbackTransport.privateLan(host)::sendOnce
+) : AmplifierDriver {
+    override val descriptor = DeviceDescriptor(
+        "rotel-rc1590mkii", "Rotel RC-1590MKII", host.trim(),
+        AmplifierCommand.entries.toSet(), VolumeScale(0,96,"step")
+    )
+    override fun readStatus(): AmplifierStatus {
+        val s = read()
+        return AmplifierStatus(s.volume?.toIntOrNull()?.takeIf { descriptor.volumeScale!!.contains(it) },
+            when(s.mute) { "on" -> true; "off" -> false; else -> null },
+            when(s.power) { "on" -> true; "standby" -> false; else -> null })
+    }
+    override fun sendOnce(command: AmplifierCommand): AmplifierOutcome {
+        if (command !in descriptor.capabilities) return AmplifierOutcome.Unsupported
+        val op = when(command) {
+            AmplifierCommand.VOLUME_UP -> RotelFeedbackTransport.Operation.UP
+            AmplifierCommand.VOLUME_DOWN -> RotelFeedbackTransport.Operation.DOWN
+            AmplifierCommand.TOGGLE_MUTE -> RotelFeedbackTransport.Operation.MUTE
+            AmplifierCommand.POWER_ON -> RotelFeedbackTransport.Operation.ON
+            AmplifierCommand.POWER_OFF -> RotelFeedbackTransport.Operation.OFF
+        }
+        val outcome = send(op)
+        if (outcome !is RotelFeedbackTransport.Outcome.Observed) return AmplifierOutcome.Uncertain
+        val frame = outcome.frame
+        val status = when(command) {
+            AmplifierCommand.VOLUME_UP, AmplifierCommand.VOLUME_DOWN -> AmplifierStatus(volume =
+                RotelStatusProbe.parse(RotelStatusProbe.Field.VOLUME,frame)?.toIntOrNull() ?: return AmplifierOutcome.Uncertain)
+            AmplifierCommand.TOGGLE_MUTE -> AmplifierStatus(muted = when(frame) {
+                "mute=on" -> true; "mute=off" -> false; else -> return AmplifierOutcome.Uncertain })
+            AmplifierCommand.POWER_ON -> if(frame == "power=on") AmplifierStatus(poweredOn=true) else return AmplifierOutcome.Uncertain
+            AmplifierCommand.POWER_OFF -> if(frame == "power=standby") AmplifierStatus(poweredOn=false) else return AmplifierOutcome.Uncertain
+        }
+        return AmplifierOutcome.Observed(status)
+    }
+}
