@@ -1,118 +1,27 @@
 package com.rotelbridge.diagnostics
 
-/** Candidate session, not instantiated by the diagnostic service. */
-internal class ControlSession(
-    send: (RotelFeedbackTransport.Operation) -> RotelFeedbackTransport.Outcome
-) : AutoCloseable {
-    private val engine = UnifiedControlEngine(send)
-    private val ownership = KeyOwnershipPolicy()
-    private var permitted = ControlSettings()
-    private var phase = ControlPhase.LOCKED
-    private var closed = false
-    private val recovery = RecoveryPolicy()
-    private var recoverySettings = ControlSettings()
-    private var recoveryEvidence = AdmissionEvidence()
-
-    @Synchronized fun activate(request: ControlSettings, evidence: AdmissionEvidence): Boolean {
-        if (closed) return false
-        recovery.cancel()
-        recoverySettings = ControlSettings()
-        recoveryEvidence = AdmissionEvidence()
-        engine.disable()
-        permitted = ControlAdmission.permitted(request, evidence)
-        val active = engine.armAfterVerifiedAdmission(permitted)
-        phase = if (active) ControlPhase.ACTIVE else ControlPhase.LOCKED
-        if (!active) permitted = ControlSettings()
-        else {
-            recoverySettings = request
-            recoveryEvidence = evidence
-        }
-        return active
-    }
-
-    @Synchronized fun key(command: VolumeCommand, down: Boolean, repeat: Int, nowMs: Long): Boolean {
-        if (closed) return false
-        // Release routing state even when ownership policy suppresses dispatch.
-        if (!down) engine.key(command, false, repeat, nowMs)
-        return ownership.event(command, down, repeat) {
-            refresh()
-            val allowed = when (command) {
-                VolumeCommand.UP, VolumeCommand.DOWN -> permitted.volume
-                VolumeCommand.MUTE -> permitted.mute
+/** Candidate facade; not wired to the diagnostic service. */
+internal class ControlSession(send: (RotelFeedbackTransport.Operation) -> RotelFeedbackTransport.Outcome) : AutoCloseable {
+    private val core = SessionCore(ControlEngineCore(
+        { command ->
+            val op = when(command) {
+                AmplifierCommand.VOLUME_UP -> RotelFeedbackTransport.Operation.UP
+                AmplifierCommand.VOLUME_DOWN -> RotelFeedbackTransport.Operation.DOWN
+                AmplifierCommand.TOGGLE_MUTE -> RotelFeedbackTransport.Operation.MUTE
+                AmplifierCommand.POWER_ON -> RotelFeedbackTransport.Operation.ON
+                AmplifierCommand.POWER_OFF -> RotelFeedbackTransport.Operation.OFF
             }
-            if (phase != ControlPhase.ACTIVE || !allowed) false
-            else {
-                engine.key(command, true, repeat, nowMs)
-                // Busy or throttled is not a reason to route the gesture to the TV.
-                true
-            }
-        }
-    }
-
-    @Synchronized fun power(state: TvPowerState): Boolean {
-        refresh()
-        return !closed && phase == ControlPhase.ACTIVE && engine.powerState(state)
-    }
-
-    @Synchronized fun disable() {
-        recovery.cancel()
-        recoverySettings = ControlSettings()
-        recoveryEvidence = AdmissionEvidence()
-        engine.disable()
-        permitted = ControlSettings()
-        phase = ControlPhase.DISABLED
-    }
-
-    private fun refresh() {
-        if (phase == ControlPhase.ACTIVE && !engine.snapshot().armed) {
-            permitted = ControlSettings()
-            phase = ControlPhase.UNAVAILABLE
-        }
-    }
-
-    /** Caller supplies monotonic time and performs a fresh read-only endpoint probe.
-     * A probe token is valid only within this session. No automatic power replay.
-     */
-    @Synchronized fun nextRecoveryProbe(nowMs: Long): Long? {
-        if (closed) return null
-        refresh()
-        if (phase == ControlPhase.UNAVAILABLE && recoveryEvidence.ownerApproved) {
-            recovery.begin(nowMs)
-            phase = ControlPhase.RECOVERING
-        }
-        return if (phase == ControlPhase.RECOVERING) recovery.nextProbe(nowMs) else null
-    }
-
-    @Synchronized fun completeRecoveryProbe(token: Long, verifiedEndpoint: Boolean, nowMs: Long): Boolean {
-        if (closed || phase != ControlPhase.RECOVERING) return false
-        if (!recovery.complete(token, verifiedEndpoint, nowMs)) {
-            if (recovery.exhausted()) {
-                recoveryEvidence = AdmissionEvidence()
-                recoverySettings = ControlSettings()
-                phase = ControlPhase.UNAVAILABLE
-            }
-            return false
-        }
-        // Never resume power synchronization automatically after an uncertain command.
-        val request = recoverySettings.copy(powerOn = false, powerOff = false)
-        val evidence = recoveryEvidence.copy(endpointVerified = true)
-        if (!activate(request, evidence)) {
-            phase = ControlPhase.UNAVAILABLE
-            return false
-        }
-        return true
-    }
-
-    @Synchronized fun status(): ControlStatus {
-        refresh()
-        return ControlStatus(phase, permitted,
-            if (phase == ControlPhase.ACTIVE) engine.snapshot().lastFrame else null)
-    }
-
-    @Synchronized override fun close() {
-        disable()
-        closed = true
-        ownership.resetSession()
-        engine.close()
-    }
+            (send(op) as? RotelFeedbackTransport.Outcome.Observed)?.frame
+        }, { true }
+    ))
+    fun activate(request: ControlSettings, evidence: AdmissionEvidence) = core.activate(request,evidence)
+    fun key(command: VolumeCommand, down: Boolean, repeat: Int, nowMs: Long) = core.key(command,down,repeat,nowMs)
+    fun power(state: TvPowerState) = core.power(state)
+    fun disable() = core.disable()
+    fun nextRecoveryProbe(nowMs: Long) = core.nextRecoveryProbe(nowMs)
+    fun completeRecoveryProbe(token: Long, verifiedEndpoint: Boolean, nowMs: Long) =
+        core.completeRecoveryProbe(token, { verifiedEndpoint }, nowMs)
+    fun status(): ControlStatus = core.status().let { ControlStatus(it.phase,it.capabilities,it.observed) }
+    override fun close() = core.close()
 }
+
