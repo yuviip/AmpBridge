@@ -1,0 +1,1 @@
+<resources><string name="service_description">Observes only volume button events for local diagnostics. Does not block keys or control audio. Disable after testing.</string></resources>
