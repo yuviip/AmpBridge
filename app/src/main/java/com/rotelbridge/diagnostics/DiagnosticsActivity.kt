@@ -216,21 +216,19 @@ class DiagnosticsActivity : Activity() {
             }
         })
         layout.addView(TextView(this).apply {
-            text = "Planned control preferences"
+            setText(R.string.diagnostic_control_preferences)
             textSize = 22f
         })
         layout.addView(TextView(this).apply {
-            text = "Preferences only. Saving these switches never enables live commands, including after restart."
+            setText(R.string.diagnostic_control_preferences_detail)
             textSize = 16f
         })
         val switches = listOf(
-            "pref_volume" to "Volume control",
-            "pref_mute" to "Mute control",
-            "pref_power_on" to "Power on with TV",
-            "pref_power_off" to "Standby with TV"
+            "pref_volume" to R.string.diagnostic_volume_preference,
+            "pref_mute" to R.string.diagnostic_mute_preference
         ).map { (key, label) ->
             android.widget.Switch(this).apply {
-                text = label
+                setText(label)
                 isChecked = preferences.getBoolean(key, false)
                 isFocusable = true
                 setOnCheckedChangeListener { _, checked ->
@@ -240,8 +238,11 @@ class DiagnosticsActivity : Activity() {
             }
         }
         layout.addView(Button(this).apply {
-            text = "Reset control preferences"
-            setOnClickListener { switches.forEach { it.isChecked = false } }
+            setText(R.string.diagnostic_reset_preferences)
+            setOnClickListener {
+                preferences.edit().putBoolean("pref_power_on", false).putBoolean("pref_power_off", false).apply()
+                switches.forEach { it.isChecked = false }
+            }
         })
         layout.addView(Button(this).apply {
             setText(R.string.settings_reset)

@@ -1,0 +1,7 @@
+<resources>
+    <string name="diagnostic_control_preferences">העדפות שליטה</string>
+    <string name="diagnostic_control_preferences_detail">העדפות בלבד אינן מעניקות הרשאת שליטה בפועל. סנכרון הפעלה וכיבוי נדחה.</string>
+    <string name="diagnostic_volume_preference">שליטה בעוצמת הקול</string>
+    <string name="diagnostic_mute_preference">השתקה</string>
+    <string name="diagnostic_reset_preferences">איפוס העדפות שליטה</string>
+</resources>
