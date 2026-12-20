@@ -5,6 +5,26 @@ internal class AmplifierServiceRuntime : AutoCloseable {
     private var session: AmplifierSession? = null
     private var closed = false
     private var generation = 0L
+    private var activity = 0L
+    data class HealthTicket(val generation: Long, val activity: Long, val capabilities: ControlSettings)
+
+    @Synchronized fun healthTicket(expectedGeneration: Long): HealthTicket? {
+        if (closed || generation != expectedGeneration || session?.idleActive() != true) return null
+        val capabilities = session?.status()?.capabilities ?: return null
+        if (!capabilities.volume && !capabilities.mute) return null
+        return HealthTicket(generation, activity, capabilities)
+    }
+
+    @Synchronized fun completeHealth(ticket: HealthTicket, observation: EndpointRecoveryAdmission.Observation) {
+        if (closed || ticket.generation != generation || ticket.activity != activity) return
+        if ((ticket.capabilities.volume && !observation.volumeReadable) ||
+            (ticket.capabilities.mute && !observation.muteReadable)) session?.connectionLost()
+    }
+
+    @Synchronized fun generationToken() = generation
+    @Synchronized fun nextRecoveryFor(expectedGeneration: Long, nowMs: Long): RecoveryTicket? =
+        if (expectedGeneration == generation) nextRecovery(nowMs) else null
+
     private data class Gesture(val generation: Long, val owned: Boolean)
     private val gestures = mutableMapOf<VolumeCommand, Gesture>()
     data class RecoveryTicket(val generation: Long, val token: Long)
@@ -33,6 +53,7 @@ internal class AmplifierServiceRuntime : AutoCloseable {
 
     @Synchronized fun key(command: VolumeCommand, down: Boolean, repeat: Int, nowMs: Long): Boolean {
         if (closed) return false
+        activity++
         val held = gestures[command]
         if (!down) {
             gestures.remove(command)
@@ -49,7 +70,7 @@ internal class AmplifierServiceRuntime : AutoCloseable {
         return owned
     }
 
-    @Synchronized fun power(state: TvPowerState) { session?.power(state) }
+    @Synchronized fun power(state: TvPowerState) { activity++; session?.power(state) }
 
     @Synchronized fun status(): AmplifierSessionStatus =
         session?.status() ?: AmplifierSessionStatus(
