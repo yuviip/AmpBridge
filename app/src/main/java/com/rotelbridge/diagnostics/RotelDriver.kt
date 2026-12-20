@@ -5,11 +5,13 @@ internal class RotelDriver(
     host: String,
     private val read: () -> RotelStatusProbe.Status = { RotelStatusProbe.read(host) },
     private val send: (RotelFeedbackTransport.Operation) -> RotelFeedbackTransport.Outcome =
-        RotelFeedbackTransport.privateLan(host)::sendOnce
+        RotelFeedbackTransport.privateLan(host)::sendOnce,
+    private val runtimeIdentity: EndpointRecoveryAdmission.Identity? = null,
+    private val runtimeGate: DiagnosticProbeGate? = null
 ) : AmplifierDriver {
     override val descriptor = DeviceDescriptor(
         "rotel-rc1590mkii", "Rotel RC-1590MKII", host.trim(),
-        AmplifierCommand.entries.toSet(), VolumeScale(0,96,"step")
+        AmplifierCommand.entries.toSet(), VolumeScale(0,96,"step"), runtimeIdentity
     )
     override fun readStatus(): AmplifierStatus {
         val s = read()
@@ -26,7 +28,9 @@ internal class RotelDriver(
             AmplifierCommand.POWER_ON -> RotelFeedbackTransport.Operation.ON
             AmplifierCommand.POWER_OFF -> RotelFeedbackTransport.Operation.OFF
         }
-        val outcome = send(op)
+        val gate = runtimeGate
+        if (gate != null && !gate.acquire()) return AmplifierOutcome.Uncertain
+        val outcome = try { send(op) } finally { gate?.release() }
         if (outcome !is RotelFeedbackTransport.Outcome.Observed) return AmplifierOutcome.Uncertain
         val frame = outcome.frame
         val status = when(command) {
