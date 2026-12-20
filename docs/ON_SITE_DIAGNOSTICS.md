@@ -26,3 +26,6 @@ PASS only when all three volume keys are observable in relevant contexts and act
 
 ## Cleanup
 Disable accessibility service and temporary debugging. Uninstall diagnostics if desired (adb uninstall com.rotelbridge.diagnostics before disabling debugging). Verify original TV behavior. No optical or amplifier settings changes required.
+
+## Capability admission checkpoint
+The diagnostic build remains read-only. ControlAdmission evaluates session-only evidence independently for volume, mute, wake and standby. Preferences alone cannot authorize writes. Owner reports official Rotel app can wake this particular amplifier; record as reported evidence, not a verified TCP wake test. Verify endpoint and discrete TCP wake/recovery before admitting standby. No persisted activation or automatic replay. A separate controlled live-test build is still required after physical diagnostics.
