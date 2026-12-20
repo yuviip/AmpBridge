@@ -59,7 +59,31 @@ class SetupActivity : Activity() {
                     when (command) {
                     VolumeCommand.UP -> rehearse(VolumeCommand.DOWN)
                     VolumeCommand.DOWN -> rehearse(VolumeCommand.MUTE)
-                    VolumeCommand.MUTE -> { cancelRehearsal(); keyScreen() }
+                    VolumeCommand.MUTE -> {
+                            val candidate = wizard.target
+                            val target = candidate?.let { RuntimeTarget.parse(it.host, it.evidence.model, it.evidence.mac) }
+                            val receipt = target?.let { rehearsalWorker?.finish(it) }
+                            if (target != null && receipt != null && SetupKeyCapture.connected && accessibilityEnabled()) {
+                                val saved = getSharedPreferences("wizard_diagnostic_result", MODE_PRIVATE).edit()
+                                    .clear().putString("host", target.host).putString("model", target.model)
+                                    .putString("mac", target.mac).putBoolean("keys_observed", true).commit()
+                                val requested = saved && getSharedPreferences("diagnostic_settings", MODE_PRIVATE).edit()
+                                    .putBoolean("pref_volume", true).putBoolean("pref_mute", true)
+                                    .putBoolean("pref_power_on", false).putBoolean("pref_power_off", false).commit()
+                                if (requested && RuntimeAdmissionStore.publish(receipt, target)) {
+                                    cancelRehearsal()
+                                    finish()
+                                } else {
+                                    receipt.revoke()
+                                    cancelRehearsal()
+                                    keyScreen()
+                                }
+                            } else {
+                                receipt?.revoke()
+                                cancelRehearsal()
+                                keyScreen()
+                            }
+                        }
                     }
                 } == true
                 if (!accepted) { cancelRehearsal(); keyScreen() }
