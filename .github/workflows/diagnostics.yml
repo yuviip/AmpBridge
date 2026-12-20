@@ -23,9 +23,12 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
-      - run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
+      - run: gradle --no-daemon -PampbridgePhysicalAcceptance=true :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
+      - run: sha256sum app/build/outputs/apk/debug/app-debug.apk > app/build/outputs/apk/debug/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: rotel-bridge-diagnostics
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: ampbridge-physical-test
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/debug/SHA256SUMS.txt
           if-no-files-found: error
