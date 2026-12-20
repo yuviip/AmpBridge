@@ -11,6 +11,7 @@ import android.widget.Button
 class MainActivity : Activity() {
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
     private lateinit var history: TextView
+    private lateinit var selectedTarget: TextView
     private var probeGeneration = 0L
     private val gate = DiagnosticProbeGate.shared
     private var statusBusy = false
@@ -21,7 +22,13 @@ class MainActivity : Activity() {
             handler.postDelayed(this, 500)
         }
     }
-    override fun onStart() { super.onStart(); handler.post(refresh) }
+    override fun onStart() {
+        super.onStart()
+        val target = RuntimePreferences.target(this)
+        selectedTarget.text = if (target == null) getString(R.string.settings_no_target)
+            else getString(R.string.settings_target, target.model, target.host)
+        handler.post(refresh)
+    }
     override fun onStop() { handler.removeCallbacks(refresh); super.onStop() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -32,7 +39,7 @@ class MainActivity : Activity() {
             setPadding(inset, inset, inset, inset)
         }
         layout.addView(TextView(this).apply {
-            text = "Rotel Volume Bridge — Diagnostics"
+            setText(R.string.settings_title)
             textSize = 22f
         })
         layout.addView(TextView(this).apply {
@@ -40,8 +47,10 @@ class MainActivity : Activity() {
             textSize = 16f
         })
         val preferences = getSharedPreferences("diagnostic_settings", MODE_PRIVATE)
+        selectedTarget = TextView(this).apply { textSize = 18f }
+        layout.addView(selectedTarget)
         layout.addView(Button(this).apply {
-            setText(R.string.wizard_welcome)
+            setText(R.string.settings_change_target)
             setOnClickListener { startActivity(Intent(this@MainActivity, SetupActivity::class.java)) }
         })
         layout.addView(Button(this).apply {
@@ -139,6 +148,23 @@ class MainActivity : Activity() {
         layout.addView(Button(this).apply {
             text = "Reset control preferences"
             setOnClickListener { switches.forEach { it.isChecked = false } }
+        })
+        layout.addView(Button(this).apply {
+            setText(R.string.settings_reset)
+            setOnClickListener {
+                android.app.AlertDialog.Builder(this@MainActivity)
+                    .setMessage(R.string.settings_reset_confirm)
+                    .setNegativeButton(R.string.settings_cancel, null)
+                    .setPositiveButton(R.string.settings_reset_action) { _, _ ->
+                        probeGeneration++
+                        getSharedPreferences("wizard_diagnostic_result", MODE_PRIVATE).edit().clear().apply()
+                        preferences.edit().clear().apply()
+                        switches.forEach { it.isChecked = false }
+                        ip.setText("")
+                        selectedTarget.setText(R.string.settings_no_target)
+                        DiagnosticEvents.clear()
+                    }.show()
+            }
         })
         layout.addView(TextView(this).apply {
             text = ControlStatus().let { it.headline() + "\n" + it.detail() }
