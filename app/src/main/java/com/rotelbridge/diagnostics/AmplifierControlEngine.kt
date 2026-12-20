@@ -1,24 +1,22 @@
 package com.rotelbridge.diagnostics
 
-import com.rotelbridge.diagnostics.AmplifierCommand as Operation
-
 internal data class AmplifierControlSettings(
     val volume: Boolean = false,
     val mute: Boolean = false,
     val powerOn: Boolean = false,
     val powerOff: Boolean = false
 ) {
-    fun operations(): Set<Operation> = buildSet {
-        if (volume) { add(Operation.VOLUME_UP); add(Operation.VOLUME_DOWN) }
-        if (mute) add(Operation.TOGGLE_MUTE)
-        if (powerOn) add(Operation.POWER_ON)
-        if (powerOff) add(Operation.POWER_OFF)
+    fun operations(): Set<AmplifierCommand> = buildSet {
+        if (volume) { add(AmplifierCommand.VOLUME_UP); add(AmplifierCommand.VOLUME_DOWN) }
+        if (mute) add(AmplifierCommand.TOGGLE_MUTE)
+        if (powerOn) add(AmplifierCommand.POWER_ON)
+        if (powerOff) add(AmplifierCommand.POWER_OFF)
     }
 }
 
 /** Driver-backed facade; no service activation. */
 internal class AmplifierControlEngine(driver: AmplifierDriver) : AutoCloseable {
-    private val core = ControlEngineCore(
+    private val core = ControlEngineCore<AmplifierStatus>(
         { command -> (driver.sendOnce(command) as? AmplifierOutcome.Observed)?.status },
         { commands -> driver.descriptor.capabilities.containsAll(commands) }
     )
