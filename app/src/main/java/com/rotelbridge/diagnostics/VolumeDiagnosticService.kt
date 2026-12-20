@@ -1,4 +1,4 @@
-package com.rotelbridge.diagnostics
+package com.rotelruntime.diagnostics
 
 import android.accessibilityservice.AccessibilityService
 import android.view.KeyEvent
@@ -7,7 +7,7 @@ import android.util.Log
 
 class VolumeDiagnosticService : AccessibilityService() {
     private var registered = false
-    private val bridge = ServiceEventBridge()
+    private val runtime = AmplifierServiceRuntime()
     private val screenReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: android.content.Context, intent: android.content.Intent) {
             if (intent.action == android.content.Intent.ACTION_SCREEN_ON ||
@@ -20,7 +20,7 @@ class VolumeDiagnosticService : AccessibilityService() {
     private fun recordPowerSignal(signal: String) {
         val pm = getSystemService(android.os.PowerManager::class.java)
         val message = "POWER_SIGNAL=$signal interactive=${pm?.isInteractive} elapsedMs=${android.os.SystemClock.elapsedRealtime()}"
-        bridge.power(when (pm?.isInteractive) {
+        runtime.power(when (pm?.isInteractive) {
             true -> TvPowerState.AWAKE
             false -> TvPowerState.STANDBY
             null -> TvPowerState.UNKNOWN
@@ -35,16 +35,16 @@ class VolumeDiagnosticService : AccessibilityService() {
             registered = false
         }
         SetupKeyCapture.connected = false
-        bridge.close()
+        runtime.close()
         super.onDestroy()
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
-    override fun onInterrupt() { SetupKeyCapture.connected = false; bridge.reset() }
+    override fun onInterrupt() { SetupKeyCapture.connected = false; runtime.reset() }
     override fun onServiceConnected() {
         super.onServiceConnected()
         SetupKeyCapture.connected = true
-        bridge.reset()
+        runtime.reset()
         Log.i("RotelDiag", "SERVICE_CONNECTED")
         DiagnosticEvents.add("SERVICE_CONNECTED")
         if (!registered) {
@@ -74,7 +74,7 @@ class VolumeDiagnosticService : AccessibilityService() {
         }
         SetupKeyCapture.publish(command, event.keyCode == KeyEvent.KEYCODE_POWER || event.keyCode == KeyEvent.KEYCODE_TV_POWER, event.action == KeyEvent.ACTION_DOWN, event.repeatCount)
         if (command != null && (event.action == KeyEvent.ACTION_DOWN || event.action == KeyEvent.ACTION_UP)) {
-            return bridge.key(command, event.action == KeyEvent.ACTION_DOWN, event.repeatCount, android.os.SystemClock.elapsedRealtime())
+            return runtime.key(command, event.action == KeyEvent.ACTION_DOWN, event.repeatCount, android.os.SystemClock.elapsedRealtime())
         }
         return false
     }
