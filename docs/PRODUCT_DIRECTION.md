@@ -23,3 +23,6 @@ AB-06 settings/reset and signed release/update pipeline, scheduled checks.
 AB-07 batched CI, physical acceptance and release.
 
 Existing diagnostic and live-admission gates remain mandatory. Existing candidate engine code is not proof of device compatibility. No production activation until physical verification. No public hosting or release signing changes yet.
+
+### Owner clarification — discovery and manual selection
+Automatic discovery proposes candidates only; never automatically selects or activates a target, even if exactly one candidate responds. The wizard always offers an explicit manual setup option alongside discovery results, including when discovery succeeds. Manual setup supports choosing a supported model/driver and entering the private LAN IP (driver-defined port), then read-only verification, explicit target confirmation and the same controlled admission tests as discovery. A wrong or unsupported candidate can be rejected and selection restarted. Settings expose change amplifier; disarm the previous session before switching, never carry admission to a different target. Missing identity must not enable automatic recovery; manual entry never bypasses safety gates.
