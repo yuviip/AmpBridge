@@ -1,19 +1,26 @@
 package com.rotelbridge.diagnostics
 
-/** A completed acceptance snapshot, not a runtime admission or persistence format.
- * Only a physical session may issue one; a rehearsal must never export it.
- */
+/** Session-bound receipt; never persist or cache returned evidence as authorization. */
 internal class AcceptanceReceipt private constructor(
     val target: RuntimeTarget,
-    val evidence: AdmissionEvidence
+    private val session: PhysicalAdmissionSession
 ) {
+    fun evidence(current: RuntimeTarget): AdmissionEvidence {
+        if (current != target) {
+            session.revoke()
+            return AdmissionEvidence()
+        }
+        val e = session.physicalEvidence(current)
+        return if (complete(e)) e else AdmissionEvidence()
+    }
+
     companion object {
-        fun fromEvidence(target: RuntimeTarget, evidence: AdmissionEvidence): AcceptanceReceipt? {
-            if (!evidence.ownerApproved || !evidence.endpointVerified ||
-                !evidence.volumeKeysVerified || !evidence.muteKeyVerified) return null
-            return AcceptanceReceipt(target, AdmissionEvidence(
-                ownerApproved = true, endpointVerified = true,
-                volumeKeysVerified = true, muteKeyVerified = true))
+        private fun complete(e: AdmissionEvidence) =
+            e.ownerApproved && e.endpointVerified && e.volumeKeysVerified && e.muteKeyVerified
+
+        fun issue(target: RuntimeTarget, session: PhysicalAdmissionSession): AcceptanceReceipt? {
+            if (!complete(session.physicalEvidence(target))) return null
+            return AcceptanceReceipt(target, session)
         }
     }
 }
