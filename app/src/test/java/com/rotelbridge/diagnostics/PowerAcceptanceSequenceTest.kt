@@ -16,6 +16,15 @@ class PowerAcceptanceSequenceTest {
         assertNull(sequence.wake(target, true, true, status))
     }
 
+    @Test fun wakeOnlyDoesNotAuthorizeStandby() {
+        val sequence = PowerAcceptanceSequence(target)
+        assertTrue(sequence.approve(true, wakeOnly = true))
+        val evidence = sequence.wake(target, true, true, status)!!
+        assertTrue(evidence.actualWakeSignal)
+        assertFalse(evidence.actualStandbySignal)
+        assertFalse(evidence.recoveryObserved)
+    }
+
     @Test fun pictureOffDoesNotQualify() {
         val sequence = PowerAcceptanceSequence(target)
         sequence.approve(true)
