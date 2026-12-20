@@ -6,8 +6,11 @@ import org.junit.Test
 class PhysicalAdmissionSessionTest {
     private val target = RuntimeTarget("192.168.1.10", "RC-1590MKII", "00:11:22:33:44:55")
     @Test fun requiresBothVolumeDirectionsAndNeverEnablesPower() {
+        val rejected = PhysicalAdmissionSession(target)
+        assertFalse(rejected.approve(false))
+        assertFalse(rejected.approve(true))
+        assertEquals(AdmissionEvidence(), rejected.evidence(target))
         val session = PhysicalAdmissionSession(target)
-        assertFalse(session.approve(false))
         assertTrue(session.approve(true))
         assertTrue(session.verifyEndpoint(target, true))
         assertTrue(session.record(VolumeCommand.UP, target, true, true))
