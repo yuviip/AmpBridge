@@ -4,4 +4,9 @@
     <string name="update_current">הגרסה מעודכנת</string>
     <string name="update_available">קיים עדכון זמין</string>
     <string name="update_failed">בדיקת העדכונים נכשלה</string>
+    <string name="update_install">הורדה והתקנת עדכון</string>
+    <string name="update_permission">יש לאפשר ל-AmpBridge להתקין עדכונים בהגדרות Android ולנסות שוב.</string>
+    <string name="update_confirm">להתקין גרסה %1$d?</string>
+    <string name="update_preparing">מכין עדכון מאומת…</string>
+    <string name="update_requested">ההתקנה התבקשה — יש לפעול לפי הוראות Android.</string>
 </resources>
