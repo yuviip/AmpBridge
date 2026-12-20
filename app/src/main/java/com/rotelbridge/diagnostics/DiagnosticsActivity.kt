@@ -10,6 +10,7 @@ import android.widget.Button
 
 class DiagnosticsActivity : Activity() {
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private lateinit var serviceReport: TextView
     private lateinit var history: TextView
     private lateinit var selectedTarget: TextView
     private var probeGeneration = 0L
@@ -18,6 +19,7 @@ class DiagnosticsActivity : Activity() {
     private var volumeBusy = false
     private val refresh = object : Runnable {
         override fun run() {
+            serviceReport.text = ServiceStartupTrace.report(this@DiagnosticsActivity)
             history.text = DiagnosticEvents.snapshot().ifEmpty { "Waiting for volume events..." }
             handler.postDelayed(this, 500)
         }
@@ -46,6 +48,8 @@ class DiagnosticsActivity : Activity() {
             text = "READ-ONLY MODE — Live control locked until device acceptance. Optical audio is unchanged."
             textSize = 16f
         })
+        serviceReport = TextView(this).apply { textSize = 16f; text = ServiceStartupTrace.report(this@DiagnosticsActivity) }
+        layout.addView(serviceReport)
         val preferences = getSharedPreferences("diagnostic_settings", MODE_PRIVATE)
         selectedTarget = TextView(this).apply { textSize = 18f }
         layout.addView(selectedTarget)
