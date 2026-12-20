@@ -3,4 +3,8 @@
     <string name="acceptance_checking">בודק את זהות המגבר ומצבו הנוכחי. לא יישלחו פקודות שליטה.</string>
     <string name="acceptance_ready">זהות המגבר ומצבו אומתו. בדיקה פעילה עדיין נעולה.</string>
     <string name="acceptance_failed">לא ניתן לאמת את המגבר. יש לבדוק את החיבור ולנסות שוב.</string>
+    <string name="acceptance_consent">הכנה לבדיקה פיזית</string>
+    <string name="acceptance_low_volume">כיוונתי ידנית עוצמת שמע בטוחה ואני נמצא ליד המגבר.</string>
+    <string name="acceptance_ceiling">מדרגת ווליום מרבית מאושרת במגבר (1–96)</string>
+    <string name="acceptance_consent_locked">בדיקה פעילה אינה זמינה בגרסה זו. ניתן להמשיך להדמיה בלבד.</string>
 </resources>
