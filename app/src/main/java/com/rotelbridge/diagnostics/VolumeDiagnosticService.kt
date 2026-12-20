@@ -34,26 +34,46 @@ class VolumeDiagnosticService : AccessibilityService() {
             overlayHandler?.postDelayed(this, 100L)
         }
     }
-    private fun resetSession() {
+    private fun cleanupStep(stage: String, action: () -> Unit): Boolean =
+        ServiceCleanup.attempt(stage, action) { name, failure ->
+            ServiceStartupTrace.record(this, "Cleanup error: $name ${failure.javaClass.simpleName}")
+        }
+
+    private fun resetSession(): Boolean {
         restoreGeneration++
-        restoreTask?.cancel(true)
-        restoreTask = null
-        overlayHandler?.removeCallbacks(overlayTick)
-        feedback.reset()
-        overlay?.close()
+        val task = restoreTask.also { restoreTask = null }
+        val runner = recoveryRunner.also { recoveryRunner = null }
+        val view = overlay
+        val toast = reconnectToast
+        var ok = true
+        fun step(name: String, action: () -> Unit) {
+            if (!cleanupStep(name, action)) ok = false
+        }
+        step("runtime reset") { runtime?.reset() }
+        step("restore cancel") { task?.cancel(true) }
+        step("overlay callback") { overlayHandler?.removeCallbacks(overlayTick) }
+        step("recovery close") { runner?.close() }
+        step("feedback reset") { feedback.reset() }
         overlay = null
         overlayScale = null
-        recoveryRunner?.close()
-        recoveryRunner = null
-        runtime?.reset()
+        reconnectToast = null
+        step("overlay close") { view?.close() }
+        step("toast cancel") { toast?.cancel() }
+        return ok
     }
     private val preferencesChanged = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
         RuntimeAdmissionStore.clear()
-        if (SetupKeyCapture.connected) reloadLockedSession()
+        if (startupReady && SetupKeyCapture.connected) reloadSafely()
+    }
+    private fun reloadSafely() {
+        try { reloadLockedSession() } catch (e: Exception) {
+            disconnect()
+            ServiceStartupTrace.record(this, "Reload error: " + e.javaClass.simpleName)
+        }
     }
     private fun reloadLockedSession() {
         val active = runtime ?: return
-        resetSession()
+        check(resetSession()) { "Session cleanup failed" }
         val target = RuntimePreferences.target(this) ?: return
         val binding = RuntimeAdmissionStore.binding(target)
         if (binding == null) restoreAcceptance(target, restoreGeneration)
@@ -118,48 +138,40 @@ class VolumeDiagnosticService : AccessibilityService() {
     }
 
     override fun onDestroy() {
-        startupReady = false
+        disconnect()
         ServiceStartupTrace.record(this, "onDestroy")
-        if (registered) {
-            unregisterReceiver(screenReceiver)
-            registered = false
-        }
-        unregisterPreferenceListeners()
-        RuntimeAdmissionStore.onPublished = null
-        SetupKeyCapture.connected = false
-        RuntimeAdmissionStore.clear()
-        resetSession()
-        closeResources()
         super.onDestroy()
     }
 
-    private fun closeResources() {
-        restoreExecutor?.shutdownNow()
-        restoreExecutor = null
-        runtime?.close()
-        runtime = null
+    private fun disconnect() {
+        startupReady = false
+        SetupKeyCapture.connected = false
+        RuntimeAdmissionStore.onPublished = null
+        cleanupStep("admission clear") { RuntimeAdmissionStore.clear() }
+        resetSession()
+        val executor = restoreExecutor.also { restoreExecutor = null }
+        val active = runtime.also { runtime = null }
         overlayHandler = null
+        cleanupStep("executor shutdown") { executor?.shutdownNow() }
+        cleanupStep("runtime close") { active?.close() }
+        unregisterPreferenceListeners()
+        if (registered) {
+            registered = false
+            cleanupStep("receiver unregister") { unregisterReceiver(screenReceiver) }
+        }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
-    override fun onInterrupt() { RuntimeAdmissionStore.clear(); resetSession() }
+    override fun onInterrupt() { disconnect() }
     private fun unregisterPreferenceListeners() {
         for (name in listOf("wizard_diagnostic_result", "diagnostic_settings"))
-            getSharedPreferences(name, MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(preferencesChanged)
+            cleanupStep("preferences unregister $name") {
+                getSharedPreferences(name, MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(preferencesChanged)
+            }
     }
     override fun onUnbind(intent: android.content.Intent?): Boolean {
-        startupReady = false
+        disconnect()
         ServiceStartupTrace.record(this, "onUnbind")
-        RuntimeAdmissionStore.onPublished = null
-        RuntimeAdmissionStore.clear()
-        SetupKeyCapture.connected = false
-        resetSession()
-        unregisterPreferenceListeners()
-        if (registered) {
-            unregisterReceiver(screenReceiver)
-            registered = false
-        }
-        closeResources()
         return super.onUnbind(intent)
     }
     override fun onServiceConnected() {
@@ -196,19 +208,9 @@ class VolumeDiagnosticService : AccessibilityService() {
         startupReady = true
         ServiceStartupTrace.record(this, "onServiceConnected complete")
         } catch (e: Exception) {
-            startupReady = false
-            RuntimeAdmissionStore.onPublished = null
-            unregisterPreferenceListeners()
-            if (registered) {
-                unregisterReceiver(screenReceiver)
-                registered = false
-            }
+            disconnect()
             ServiceStartupTrace.record(this, "Startup error: " + e.javaClass.simpleName)
-            SetupKeyCapture.connected = false
-            RuntimeAdmissionStore.clear()
-            resetSession()
-            closeResources()
-            Log.e("RotelDiag", "Service startup failed", e)
+            Log.e("RotelDiag", "Service startup failed: " + e.javaClass.simpleName)
         }
     }
     override fun onKeyEvent(event: KeyEvent): Boolean {
