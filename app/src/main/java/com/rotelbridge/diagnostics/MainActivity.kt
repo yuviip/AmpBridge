@@ -24,12 +24,18 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(48, 48, 48, 48)
+            val inset = (24 * resources.displayMetrics.density).toInt()
+            setPadding(inset, inset, inset, inset)
         }
         layout.addView(TextView(this).apply {
-            text = "Rotel Bridge Diagnostics\n\nEnable the diagnostic accessibility service, then test volume up, down and mute. Events are logged locally via ADB. No keys are blocked and no amplifier commands are sent. Disable the service after testing."
+            text = "Rotel Volume Bridge — Diagnostics"
             textSize = 22f
         })
+        layout.addView(TextView(this).apply {
+            text = "READ-ONLY MODE — Live control locked until device acceptance. Optical audio is unchanged."
+            textSize = 16f
+        })
+        val preferences = getSharedPreferences("diagnostic_settings", MODE_PRIVATE)
         layout.addView(Button(this).apply {
             text = "Open accessibility settings"
             setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
@@ -42,6 +48,7 @@ class MainActivity : Activity() {
             hint = "Rotel LAN IPv4 address"
             inputType = android.text.InputType.TYPE_CLASS_PHONE
             setSingleLine(true)
+            setText(preferences.getString("rotel_ipv4", ""))
         }
         layout.addView(ip)
         val result = TextView(this)
@@ -52,17 +59,33 @@ class MainActivity : Activity() {
                 isEnabled = false
                 result.text = "Connecting..."
                 Thread {
-                    val message = try { "Rotel response: " + RotelProbe.queryVolume(host) }
+                    val message = try {
+                        val response = RotelProbe.queryVolume(host)
+                        "Rotel response: " + response
+                    }
                     catch (e: Exception) { "Probe failed: " + (e.message ?: e.javaClass.simpleName) }
                     runOnUiThread {
-                        if (!isDestroyed) { result.text = message; isEnabled = true }
+                        if (!isDestroyed) {
+                            if (message.startsWith("Rotel response: ") && ip.text.toString() == host) {
+                                preferences.edit().putString("rotel_ipv4", host.trim()).apply()
+                            }
+                            result.text = message; isEnabled = true
+                        }
                     }
                 }.start()
             }
         })
         layout.addView(result)
+        layout.addView(Button(this).apply {
+            text = "Forget saved address"
+            setOnClickListener {
+                preferences.edit().remove("rotel_ipv4").apply()
+                ip.setText("")
+                result.text = "Saved address cleared"
+            }
+        })
         history = TextView(this).apply { textSize = 16f }
-        layout.addView(android.widget.ScrollView(this).apply { addView(history) }, LinearLayout.LayoutParams(-1, 0, 1f))
-        setContentView(layout)
+        layout.addView(history)
+        setContentView(android.widget.ScrollView(this).apply { addView(layout) })
     }
 }
