@@ -4,11 +4,21 @@ package com.rotelbridge.diagnostics
 internal class AmplifierServiceRuntime : AutoCloseable {
     private var session: AmplifierSession? = null
     private var closed = false
+    private var generation = 0L
+    data class RecoveryTicket(val generation: Long, val token: Long)
+
+    @Synchronized fun nextRecovery(nowMs: Long): RecoveryTicket? =
+        session?.nextRecoveryProbe(nowMs)?.let { RecoveryTicket(generation, it) }
+
+    @Synchronized fun completeRecovery(ticket: RecoveryTicket,
+        observation: EndpointRecoveryAdmission.Observation, nowMs: Long): Boolean {
+        if (closed || ticket.generation != generation) return false
+        return session?.completeRecoveryProbe(ticket.token, observation, nowMs) ?: false
+    }
 
     @Synchronized fun replace(driver: AmplifierDriver, request: ControlSettings, evidence: AdmissionEvidence) {
         check(!closed)
-        session?.close()
-        session = null
+        reset()
         val next = AmplifierSession(driver)
         try {
             next.activate(request, evidence)
@@ -29,6 +39,7 @@ internal class AmplifierServiceRuntime : AutoCloseable {
             if (closed) ControlPhase.DISABLED else ControlPhase.LOCKED, ControlSettings(), null)
 
     @Synchronized fun reset() {
+        generation++
         session?.close()
         session = null
     }
