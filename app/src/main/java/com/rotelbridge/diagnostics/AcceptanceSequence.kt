@@ -11,7 +11,7 @@ internal class AcceptanceSequence(
     @Synchronized fun current(): Step = step
     @Synchronized fun receipt(target: RuntimeTarget): AcceptanceReceipt? {
         if (step != Step.COMPLETE || busy) return null
-        return AcceptanceReceipt.fromEvidence(target, admission.physicalEvidence(target))
+        return AcceptanceReceipt.issue(target, admission)
     }
     @Synchronized fun cancel() {
         step = Step.CANCELLED
