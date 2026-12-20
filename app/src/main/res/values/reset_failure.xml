@@ -1,0 +1,1 @@
+<resources><string name="reset_storage_failed">Reset could not be saved completely. Disable the accessibility service and retry before using AmpBridge.</string></resources>
