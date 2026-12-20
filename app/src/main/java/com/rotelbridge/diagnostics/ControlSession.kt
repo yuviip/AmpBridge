@@ -76,7 +76,14 @@ internal class ControlSession(
 
     @Synchronized fun completeRecoveryProbe(token: Long, verifiedEndpoint: Boolean, nowMs: Long): Boolean {
         if (closed || phase != ControlPhase.RECOVERING) return false
-        if (!recovery.complete(token, verifiedEndpoint, nowMs)) return false
+        if (!recovery.complete(token, verifiedEndpoint, nowMs)) {
+            if (recovery.exhausted()) {
+                recoveryEvidence = AdmissionEvidence()
+                recoverySettings = ControlSettings()
+                phase = ControlPhase.UNAVAILABLE
+            }
+            return false
+        }
         // Never resume power synchronization automatically after an uncertain command.
         val request = recoverySettings.copy(powerOn = false, powerOff = false)
         val evidence = recoveryEvidence.copy(endpointVerified = true)
