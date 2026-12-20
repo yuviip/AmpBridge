@@ -8,6 +8,8 @@ import android.util.Log
 class VolumeDiagnosticService : AccessibilityService() {
     private var registered = false
     private var restoreGeneration = 0L
+    private val restoreExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private var restoreTask: java.util.concurrent.Future<*>? = null
     private val runtime = AmplifierServiceRuntime()
     private var recoveryRunner: AmplifierRecoveryRunner? = null
     private val overlayHandler = android.os.Handler(android.os.Looper.getMainLooper())
@@ -32,6 +34,8 @@ class VolumeDiagnosticService : AccessibilityService() {
     }
     private fun resetSession() {
         restoreGeneration++
+        restoreTask?.cancel(true)
+        restoreTask = null
         overlayHandler.removeCallbacks(overlayTick)
         feedback.reset()
         overlay?.close()
@@ -55,15 +59,17 @@ class VolumeDiagnosticService : AccessibilityService() {
         overlayScale = driver.descriptor.volumeScale
         overlay = VolumeOverlayView(this)
         overlayHandler.post(overlayTick)
-        val probe = RuntimeRecoveryProbe()
-        recoveryRunner = AmplifierRecoveryRunner(runtime, { binding?.observe() ?: probe.observe(target) },
-            android.os.SystemClock::elapsedRealtime)
+        if (binding != null) {
+            recoveryRunner = AmplifierRecoveryRunner(runtime, { binding.observe() },
+                android.os.SystemClock::elapsedRealtime)
+        }
     }
     private fun restoreAcceptance(target: RuntimeTarget, token: Long) {
         val record = DurableAcceptanceStore.load(this, target) ?: return
         val request = RuntimePreferences.requested(this)
         if (!request.volume && !request.mute) return
-        Thread {
+        restoreTask = restoreExecutor.submit {
+            if (Thread.currentThread().isInterrupted) return@submit
             val gate = DiagnosticProbeGate.shared
             val receipt = if (!gate.acquire()) null else try {
                 DurableAcceptance.restore(record, target, AcceptanceObservation(target).read())
@@ -82,7 +88,7 @@ class VolumeDiagnosticService : AccessibilityService() {
                     }, 5000L)
                 }
             }
-        }.start()
+        }
     }
     private val screenReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: android.content.Context, intent: android.content.Intent) {
@@ -115,6 +121,7 @@ class VolumeDiagnosticService : AccessibilityService() {
         SetupKeyCapture.connected = false
         RuntimeAdmissionStore.clear()
         resetSession()
+        restoreExecutor.shutdownNow()
         runtime.close()
         super.onDestroy()
     }
