@@ -12,7 +12,7 @@ internal object AcceptanceRehearsal {
                 status = when (command) {
                     AmplifierCommand.VOLUME_UP -> status.copy(volume = status.volume!! + 1)
                     AmplifierCommand.VOLUME_DOWN -> status.copy(volume = status.volume!! - 1)
-                    AmplifierCommand.MUTE_TOGGLE -> status.copy(muted = !status.muted!!)
+                    AmplifierCommand.TOGGLE_MUTE -> status.copy(muted = !status.muted!!)
                     else -> return AmplifierOutcome.Unsupported
                 }
                 return AmplifierOutcome.Observed(status)
