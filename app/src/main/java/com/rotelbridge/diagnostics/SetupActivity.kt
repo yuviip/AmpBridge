@@ -101,7 +101,7 @@ class SetupActivity : Activity() {
         button(R.string.wizard_cancel) { cancelRehearsal(); keyScreen() }.requestFocus()
     }
 
-    private val capture: (VolumeCommand?, Boolean) -> Unit = { command, power ->
+    private val capture: (VolumeCommand?, Boolean) -> Unit = { command, _ ->
         if (rehearsal) {
             if (command != null) acceptanceUi.observe(command)
             if (command != null && command == rehearsalExpected) {
@@ -111,8 +111,7 @@ class SetupActivity : Activity() {
         } else {
         val previous = wizard.step
         if (command != null) wizard.observe(command, true)
-        if (power) wizard.observePower(true)
-        if (previous != wizard.step || (power && wizard.step == SetupWizard.Step.POWER)) keyScreen()
+        if (previous != wizard.step) keyScreen()
     }
     }
     private fun keyScreen() {
@@ -135,16 +134,11 @@ class SetupActivity : Activity() {
                     .putString("model", target.evidence.model)
                     .putString("mac", target.evidence.mac)
                     .putBoolean("keys_observed", true)
-                    .putBoolean("power_key_observed", wizard.powerKeyObserved)
+                    .putBoolean("power_key_observed", false)
                     .putLong("observed_at", System.currentTimeMillis()).apply()
                 finish()
             }.requestFocus()
             return
-        }
-        if (wizard.step == SetupWizard.Step.POWER) {
-            button(if (wizard.powerKeyObserved) R.string.wizard_continue else R.string.wizard_skip) {
-                wizard.finishPower(); keyScreen()
-            }.requestFocus()
         }
         button(R.string.wizard_cancel) { welcome() }.requestFocus()
     }

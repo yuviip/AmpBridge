@@ -31,3 +31,5 @@ F: default Rotel driver transport now rechecks live command admission before con
 F: authored runtime/driver/loopback recovery integration scenario: uncertain applied write, held repeat suppression, TV ownership on next gesture, wrong identity rejection, correct identity recovery and new tap. Recovery observations are injected fixtures, not real identity probes. Corrected earlier regression's expected initial 2-second recovery delay. Tests not run; exact command list only covers scripted connections.
 
 G started: removed power preference switches from diagnostics; reset clears legacy power flags. Localized remaining control preference labels and admission explanation in English/Hebrew. Read-only power status and diagnostic wizard observation remain unchanged pending review. No Android build or TV navigation test run.
+
+G: setup wizard now completes after ordered volume up/down/mute observation; power capture ignored by UI and legacy saved power observation explicitly false. Legacy enum/methods retained for compatibility but no active transition enters POWER. Updated wizard regression, not run. No admission change.

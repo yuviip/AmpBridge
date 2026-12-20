@@ -24,7 +24,7 @@ internal class SetupWizard {
         step = when {
             step == Step.VOLUME_UP && command == VolumeCommand.UP -> Step.VOLUME_DOWN
             step == Step.VOLUME_DOWN && command == VolumeCommand.DOWN -> Step.MUTE
-            step == Step.MUTE && command == VolumeCommand.MUTE -> Step.POWER
+            step == Step.MUTE && command == VolumeCommand.MUTE -> Step.COMPLETE
             else -> step
         }
     }

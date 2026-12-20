@@ -7,7 +7,7 @@ class SetupWizardTest {
     private fun candidate() = ManualTargetVerification.Result.Candidate(
         "192.168.1.10", RotelIdentityProbe.Evidence("RC-1590MKII", "001122334455"),
         RotelStatusProbe.Status("on", "10", "off"))
-    @Test fun orderedKeysAndOptionalPower() {
+    @Test fun orderedKeysCompleteWithoutPower() {
         val wizard = SetupWizard()
         wizard.start()
         wizard.discoveryFinished()
@@ -19,7 +19,7 @@ class SetupWizardTest {
         wizard.observe(VolumeCommand.UP, true)
         wizard.observe(VolumeCommand.DOWN, true)
         wizard.observe(VolumeCommand.MUTE, true)
-        assertEquals(SetupWizard.Step.POWER, wizard.step)
+        wizard.observePower(true)
         wizard.finishPower()
         assertEquals(SetupWizard.Step.COMPLETE, wizard.step)
         assertFalse(wizard.powerKeyObserved)
