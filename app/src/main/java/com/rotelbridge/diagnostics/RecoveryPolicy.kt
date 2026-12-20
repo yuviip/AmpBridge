@@ -3,7 +3,7 @@ package com.rotelbridge.diagnostics
 /** Pure recovery scheduler; caller must perform read-only probe and fresh admission.
  * No commands, timers, persistent authorization or replay.
  */
-internal class RecoveryPolicy {
+internal class RecoveryPolicy(private val continuous: Boolean = false) {
     private var generation = 0L
     private var attempt = 0
     private var due: Long? = null
@@ -38,8 +38,9 @@ internal class RecoveryPolicy {
         if (!pending || token != generation) return false
         pending = false
         if (success) { due = null; return true }
-        attempt++
-        due = if (attempt < delays.size) nowMs + delays[attempt] else null
+        if (attempt < delays.size) attempt++
+        due = if (attempt < delays.size) nowMs + delays[attempt]
+            else if (continuous) nowMs + 60000L else null
         return false
     }
 }
