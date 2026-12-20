@@ -1,0 +1,10 @@
+<resources>
+    <string name="settings_title">AmpBridge</string>
+    <string name="settings_target">מגבר שנבחר: %1$s (%2$s)</string>
+    <string name="settings_no_target">לא נבחר מגבר מאומת לאבחון</string>
+    <string name="settings_change_target">החלפת מגבר</string>
+    <string name="settings_reset">איפוס הגדרות</string>
+    <string name="settings_reset_confirm">למחוק את המגבר שנבחר ואת כל העדפות השליטה?</string>
+    <string name="settings_cancel">ביטול</string>
+    <string name="settings_reset_action">איפוס</string>
+</resources>
