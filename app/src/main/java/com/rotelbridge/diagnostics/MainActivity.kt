@@ -128,7 +128,7 @@ class MainActivity : Activity() {
             setOnClickListener { switches.forEach { it.isChecked = false } }
         })
         layout.addView(TextView(this).apply {
-            text = "Live control: LOCKED — physical acceptance required"
+            text = ControlStatus().let { it.headline() + "\n" + it.detail() }
             textSize = 18f
         })
         val status = TextView(this).apply { text = "Amplifier status: not checked" }
