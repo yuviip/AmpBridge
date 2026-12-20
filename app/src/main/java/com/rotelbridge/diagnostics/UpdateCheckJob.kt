@@ -37,6 +37,7 @@ class UpdateCheckJob : JobService() {
             if (scheduler.getPendingJob(6026) != null) return
             scheduler.schedule(JobInfo.Builder(6026, ComponentName(context, UpdateCheckJob::class.java))
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                .setPersisted(true)
                 .setPeriodic(24L * 60 * 60 * 1000)
                 .build())
         }
