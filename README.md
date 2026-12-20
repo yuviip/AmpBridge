@@ -1,0 +1,32 @@
+# Rotel Volume Bridge
+
+Local Android TV app to map Sony BRAVIA remote volume keys to Rotel RC-1590MKII network commands while preserving the direct optical audio path. No cloud, root, external hardware or audio processing.
+
+## Status
+Planning initialized. No device compatibility or APK build verified. Live control disabled until on-site acceptance.
+
+## Roadmap
+| ID | Task | Status |
+|---|---|---|
+| RV-00 | Verify Android API, Rotel protocol and source licenses | In progress |
+| RV-01 | Build Kotlin diagnostic APK and CI | Pending |
+| RV-02 | Read-only key capture and network probe | Pending |
+| RV-03 | On-site feasibility gate | Blocked: physical access |
+| RV-04 | TCP client and bounded command routing with mock tests | Pending |
+| RV-05 | TV settings UI and explicit activation | Pending |
+| RV-06 | On-site acceptance and rollback | Pending |
+
+## Architecture and gates
+Use AccessibilityService.onKeyEvent with flagRequestFilterKeyEvents and canRequestFilterKeyEvents=true. Diagnostic mode returns false for every event, logs only volume key codes/actions/repeats, and never sends volume commands. No window content retrieval. Test on launcher, streaming apps and external inputs. Android API support does not prove Sony firmware delivers these keys. If unavailable, stop and evaluate temporary ADB diagnostics; no persistent debugging dependency without approval.
+
+Verify official Rotel protocol before implementing command bytes, framing, port and responses. Test read-only queries first. Keep network I/O off main thread. Production routing requires explicit enablement, bounded queue, repeat throttling, no replay after disconnect, no automatic volume increase or power changes, and fail-open behavior when unavailable. Preserve normal non-volume keys. Test both key-down and key-up handling, mute semantics, standby and reboot. Use local IP only; no port forwarding. Optical path remains untouched.
+
+## Acceptance
+Diagnostic APK builds in CI; real remote delivers all three volume keys; read-only Rotel query succeeds; mapping is explicitly enabled at low listening volume; no duplicate commands, no runaway repeats, normal TV keys unaffected; disable/uninstall restores original behavior. Turn off temporary ADB after installation.
+
+## References
+- https://developer.android.com/reference/android/accessibilityservice/AccessibilityServiceInfo
+- https://rotel.com/sites/default/files/product/rs232/RC1590MKII%20Protocol.pdf (protocol verification pending)
+
+## Decisions
+D001: Start with an independent minimal diagnostic implementation using public Android APIs; no third-party code copied until license review. D002: Physical-device feasibility precedes production activation. D003: Zero additional hardware budget; direct optical connection is invariant.
