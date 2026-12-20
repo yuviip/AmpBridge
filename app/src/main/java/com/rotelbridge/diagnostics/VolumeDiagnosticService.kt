@@ -71,7 +71,7 @@ class VolumeDiagnosticService : AccessibilityService() {
             else -> null
         }
         if (command != null && (event.action == KeyEvent.ACTION_DOWN || event.action == KeyEvent.ACTION_UP)) {
-            bridge.key(command, event.action == KeyEvent.ACTION_DOWN, event.repeatCount, android.os.SystemClock.elapsedRealtime())
+            return bridge.key(command, event.action == KeyEvent.ACTION_DOWN, event.repeatCount, android.os.SystemClock.elapsedRealtime())
         }
         return false
     }
