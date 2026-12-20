@@ -68,10 +68,10 @@ class MainActivity : Activity() {
                 .setMessage(R.string.settings_reset_confirm)
                 .setNegativeButton(R.string.settings_cancel, null)
                 .setPositiveButton(R.string.settings_reset_action) { _, _ ->
-                    DurableAcceptanceStore.clear(this)
                     RuntimeAdmissionStore.clear()
-                    getSharedPreferences("wizard_diagnostic_result", MODE_PRIVATE).edit().clear().apply()
-                    getSharedPreferences("diagnostic_settings", MODE_PRIVATE).edit().clear().apply()
+                    getSharedPreferences("diagnostic_settings", MODE_PRIVATE).edit().clear().commit()
+                    getSharedPreferences("wizard_diagnostic_result", MODE_PRIVATE).edit().clear().commit()
+                    DurableAcceptanceStore.clear(this)
                     DiagnosticEvents.clear()
                     selectedTarget.setText(R.string.settings_no_target)
                 }.show()
