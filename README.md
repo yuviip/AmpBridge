@@ -3,14 +3,14 @@
 Local Android TV app to map Sony BRAVIA remote volume keys to Rotel RC-1590MKII network commands while preserving the direct optical audio path. No cloud, root, external hardware or audio processing.
 
 ## Status
-Planning initialized. No device compatibility or APK build verified. Live control disabled until on-site acceptance.
+Diagnostic CI passed on commit a9505ede (run 50570640859). Unit tests, debug APK assembly and lint passed; artifact 17343118270 published. Physical device compatibility remains unverified. Live control disabled until on-site acceptance.
 
 ## Roadmap
 | ID | Task | Status |
 |---|---|---|
 | RV-00 | Verify Android API, Rotel protocol and source licenses | In progress |
-| RV-01 | Build Kotlin diagnostic APK and CI | Pending |
-| RV-02 | Read-only key capture and network probe | Pending |
+| RV-01 | Build Kotlin diagnostic APK and CI | Done (CI verified) |
+| RV-02 | Read-only key capture and network probe | Implemented; mock TCP tests passed; device verification pending |
 | RV-03 | On-site feasibility gate | Blocked: physical access |
 | RV-04 | TCP client and bounded command routing with mock tests | Pending |
 | RV-05 | TV settings UI and explicit activation | Pending |
