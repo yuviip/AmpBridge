@@ -1,0 +1,5 @@
+# AB-07 test build checkpoint
+
+CI #223 (50637304614) succeeded at b0680df8749ccbdecb12afca24499f666bc764bf. This establishes software build/test/lint evidence only.
+
+Physical admission remains HOLD. Before installing: identify exact Sony model, firmware and Android version; confirm RC-1590MKII firmware, LAN and optical connection; obtain exact debug APK from run 223 and record SHA-256. Independently verify Rotel official protocol before any live command. Begin with read-only discovery and key capture, low volume and explicit owner consent before writes. Verify native TV fallback and recovery without replay; optical routing may prevent internal speaker output. Power remains independently gated. Disable accessibility or uninstall for rollback. No release signing or public distribution. Update origin disabled. Original selected icon asset outstanding. Runtime admission remains locked; controlled live acceptance path must be completed before enabling control. See physical acceptance project checklist.
