@@ -47,6 +47,24 @@ class AmplifierServiceRuntimeTest {
         } catch (_: IllegalStateException) { }
     }
 
+    @Test fun ownedGestureDoesNotTransferToReplacement() {
+        val first = FakeDriver()
+        val second = FakeDriver()
+        AmplifierServiceRuntime().use { runtime ->
+            val request = ControlSettings(volume = true)
+            val evidence = AdmissionEvidence(ownerApproved = true, endpointVerified = true,
+                volumeKeysVerified = true)
+            runtime.replace(first, request, evidence)
+            assertTrue(runtime.key(VolumeCommand.UP, true, 0, 1000))
+            runtime.replace(second, request, AdmissionEvidence())
+            assertTrue(runtime.key(VolumeCommand.UP, true, 1, 1500))
+            assertTrue(runtime.key(VolumeCommand.UP, false, 0, 1600))
+            assertFalse(runtime.key(VolumeCommand.UP, true, 0, 2000))
+            assertFalse(runtime.key(VolumeCommand.UP, false, 0, 2100))
+            assertEquals(0, second.calls)
+        }
+    }
+
     @Test fun targetParsingRejectsInvalidIdentityAndPublicAddress() {
         assertNotNull(RuntimeTarget.parse("192.168.1.10", "RC-1590MKII", "001122334455"))
         assertNull(RuntimeTarget.parse("8.8.8.8", "RC-1590MKII", "001122334455"))
