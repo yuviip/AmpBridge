@@ -12,6 +12,8 @@ class DiagnosticsActivity : Activity() {
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
     private lateinit var serviceReport: TextView
     private lateinit var history: TextView
+    private lateinit var exitReport: TextView
+    private var exitGeneration = 0L
     private lateinit var selectedTarget: TextView
     private var probeGeneration = 0L
     private val gate = DiagnosticProbeGate.shared
@@ -30,8 +32,25 @@ class DiagnosticsActivity : Activity() {
         selectedTarget.text = if (target == null) getString(R.string.settings_no_target)
             else getString(R.string.settings_target, target.model, target.host)
         handler.post(refresh)
+        refreshExitReport()
     }
-    override fun onStop() { handler.removeCallbacks(refresh); super.onStop() }
+    override fun onStop() {
+        exitGeneration++
+        handler.removeCallbacks(refresh)
+        super.onStop()
+    }
+
+    private fun refreshExitReport() {
+        val token = ++exitGeneration
+        exitReport.text = "Reading process exit history..."
+        val context = applicationContext
+        Thread {
+            val report = ProcessExitDiagnostics.report(context)
+            runOnUiThread {
+                if (!isDestroyed && token == exitGeneration) exitReport.text = report
+            }
+        }.start()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -50,6 +69,12 @@ class DiagnosticsActivity : Activity() {
         })
         serviceReport = TextView(this).apply { textSize = 16f; text = ServiceStartupTrace.report(this@DiagnosticsActivity) }
         layout.addView(serviceReport)
+        exitReport = TextView(this).apply { textSize = 16f }
+        layout.addView(exitReport)
+        layout.addView(Button(this).apply {
+            text = "Refresh process exit history"
+            setOnClickListener { refreshExitReport() }
+        })
         val preferences = getSharedPreferences("diagnostic_settings", MODE_PRIVATE)
         selectedTarget = TextView(this).apply { textSize = 18f }
         layout.addView(selectedTarget)

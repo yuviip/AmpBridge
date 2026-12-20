@@ -10,9 +10,9 @@ internal object ServiceStartupTrace {
     @Synchronized fun record(context: Context, stage: String) {
         try {
             val p = context.getSharedPreferences("service_startup_trace", Context.MODE_PRIVATE)
-            val lines = (p.getString("history", "")!!.lines().filter { it.isNotBlank() } +
-                "${System.currentTimeMillis()} $stage").takeLast(16)
-            p.edit().putString("history", lines.joinToString("\n")).commit()
+            val entry = "${System.currentTimeMillis()} pid=${android.os.Process.myPid()} $stage"
+            val history = BoundedStartupHistory.append(p.getString("history", "").orEmpty(), entry)
+            p.edit().putString("history", history).commit()
         } catch (_: Exception) { }
     }
 

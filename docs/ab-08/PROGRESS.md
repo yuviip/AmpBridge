@@ -5,3 +5,5 @@ A in progress: baseline and initial audit committed; full audit pending. B in pr
 B: isolated cleanup steps, fail-closed reload, disconnect on interrupt, and three cleanup helper regression cases added. Tests not executed. Android lifecycle integration and gesture interruption behavior still require verification.
 
 B: publication callback routed through guarded reload; restore callback requires readiness and current generation, rejects stale target/record, revokes receipt on failed handler post, and disconnects on callback exceptions. Fence unit test added, not executed. Android integration and compilation pending; B remains open.
+
+C in progress: startup history bounded to 64 x 160 characters, process IDs added, own-package API 30+ historical exit metadata (max five) displayed on demand and on screen start, worker result fenced on stop. Two history tests added, not executed. Localization, report state distinctions and Android verification pending.
