@@ -17,6 +17,8 @@ internal class RecoveryPolicy {
         due = nowMs + delays[0]
     }
 
+    @Synchronized fun exhausted(): Boolean = attempt >= delays.size && !pending && due == null
+
     @Synchronized fun cancel() {
         generation++
         due = null
