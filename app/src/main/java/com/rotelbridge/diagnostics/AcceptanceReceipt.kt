@@ -7,6 +7,11 @@ internal class AcceptanceReceipt private constructor(
 ) {
     fun revoke() = session.revoke()
 
+    fun recordPower(acceptance: PowerAcceptance): Boolean {
+        if (acceptance.target != target || !complete(evidence(target))) return false
+        return session.recordPower(acceptance)
+    }
+
     fun evidence(current: RuntimeTarget): AdmissionEvidence {
         if (current != target) {
             session.revoke()
