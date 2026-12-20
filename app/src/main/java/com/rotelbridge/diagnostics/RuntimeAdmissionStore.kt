@@ -18,6 +18,15 @@ internal object RuntimeAdmissionStore {
         return true
     }
 
+    /** Called only by a completed controlled physical power test. */
+    @Synchronized fun recordPower(target: RuntimeTarget, acceptance: PowerAcceptance): Boolean {
+        val current = receipt ?: return false
+        if (current.target != target || acceptance.target != target) return false
+        if (!current.recordPower(acceptance)) return false
+        onPublished?.invoke()
+        return true
+    }
+
     @Synchronized fun clear() {
         receipt?.revoke()
         receipt = null
