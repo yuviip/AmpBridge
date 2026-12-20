@@ -36,7 +36,16 @@ internal class ControlSession(
         if (!down) engine.key(command, false, repeat, nowMs)
         return ownership.event(command, down, repeat) {
             refresh()
-            phase == ControlPhase.ACTIVE && engine.key(command, true, repeat, nowMs)
+            val allowed = when (command) {
+                VolumeCommand.UP, VolumeCommand.DOWN -> permitted.volume
+                VolumeCommand.MUTE -> permitted.mute
+            }
+            if (phase != ControlPhase.ACTIVE || !allowed) false
+            else {
+                engine.key(command, true, repeat, nowMs)
+                // Busy or throttled is not a reason to route the gesture to the TV.
+                true
+            }
         }
     }
 
