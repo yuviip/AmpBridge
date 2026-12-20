@@ -11,3 +11,7 @@ No power command is transmitted. Screen broadcasts and interactive state are obs
 7. Disable accessibility service and ADB after testing.
 
 Gate: reliable distinguishable lifecycle signal, no false standby from picture-off, usable network window, verified discrete power commands and recovery. Otherwise power sync stays disabled; volume feasibility is independent.
+
+## Official protocol evidence
+https://rotel.com/sites/default/files/product/rs232/RC1590MKII%20Protocol.pdf — V2.0 pp. 2, 4: TCP 9590, discrete power commands and status query verified against documentation. Physical behavior remains unverified.
+https://rotel.com/node/5653 — regional standby network restrictions documented for older RC-1590 and other listed models; MKII applicability unknown. Before testing power-off, ensure original remote is available and verify recovery. If network wake is unavailable, leave automatic power-off disabled by default and do not claim full synchronization.
