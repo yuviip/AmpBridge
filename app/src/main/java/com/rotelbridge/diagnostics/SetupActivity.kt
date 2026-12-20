@@ -56,7 +56,7 @@ class SetupActivity : Activity() {
             VolumeCommand.DOWN -> R.string.wizard_volume_down
             VolumeCommand.MUTE -> R.string.wizard_mute
         })
-        content.addView(TextView(this).apply { setText(R.string.wizard_locked) })
+        content.addView(TextView(this).apply { setText(if (physicalAcceptanceEnabled) R.string.physical_test_warning else R.string.acceptance_consent_locked) })
         rehearsalConfirm = button(R.string.wizard_continue) {
             val ticket = acceptanceUi.confirm()
             if (ticket != null) {
@@ -233,11 +233,17 @@ class SetupActivity : Activity() {
         cancelRehearsal()
         pendingCandidate = null
         RuntimeAdmissionStore.clear()
-        getSharedPreferences("diagnostic_settings", MODE_PRIVATE).edit().clear().commit()
-        getSharedPreferences("wizard_diagnostic_result", MODE_PRIVATE).edit().clear().commit()
-        DurableAcceptanceStore.clear(this)
+        val controlsCleared = getSharedPreferences("diagnostic_settings", MODE_PRIVATE).edit().clear().commit()
+        val targetCleared = getSharedPreferences("wizard_diagnostic_result", MODE_PRIVATE).edit().clear().commit()
+        val acceptanceCleared = DurableAcceptanceStore.clear(this)
         wizard.reset()
         screen(R.string.wizard_welcome)
+        if (!controlsCleared || !targetCleared || !acceptanceCleared) {
+            content.addView(TextView(this).apply { setText(R.string.reset_storage_failed) })
+            button(R.string.wizard_retry) { welcome() }.requestFocus()
+            button(R.string.wizard_cancel) { finish() }
+            return
+        }
         button(R.string.wizard_continue) { wizard.start(); discover() }.requestFocus()
     }
     private fun invalidateSearch() {
