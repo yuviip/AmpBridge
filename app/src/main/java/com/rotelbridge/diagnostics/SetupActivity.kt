@@ -38,6 +38,7 @@ class SetupActivity : Activity() {
         screen(title)
         if (wizard.step == SetupWizard.Step.COMPLETE) {
             content.addView(TextView(this).apply { setText(R.string.wizard_completion_detail) })
+            button(R.string.acceptance_prepare) { prepareAcceptance() }
             button(R.string.wizard_done) {
                 val target = wizard.target
                 if (target != null) getSharedPreferences("wizard_diagnostic_result", MODE_PRIVATE).edit()
@@ -57,6 +58,32 @@ class SetupActivity : Activity() {
             }.requestFocus()
         }
         button(R.string.wizard_cancel) { welcome() }.requestFocus()
+    }
+
+    private fun prepareAcceptance() {
+        val candidate = wizard.target ?: return
+        val target = RuntimeTarget.parse(candidate.host, candidate.evidence.model, candidate.evidence.mac) ?: return
+        invalidateSearch()
+        val token = generation
+        screen(R.string.acceptance_prepare)
+        val status = TextView(this).apply { setText(R.string.acceptance_checking) }
+        content.addView(status)
+        button(R.string.wizard_cancel) { invalidateSearch(); keyScreen() }.requestFocus()
+        Thread {
+            val ready = try {
+                val result = ManualTargetVerification().verify("rotel-rc1590mkii", target.host, target.mac)
+                    as? ManualTargetVerification.Result.Candidate
+                result != null && RuntimeTarget.parse(result.host, result.evidence.model, result.evidence.mac) == target &&
+                    result.status.volume?.toIntOrNull()?.let { it in 0..96 } == true &&
+                    result.status.mute in setOf("on", "off") && result.status.power == "on"
+            } catch (_: Exception) { false }
+            runOnUiThread {
+                if (!isDestroyed && !isFinishing && generation == token) {
+                    status.setText(if (ready) R.string.acceptance_ready else R.string.acceptance_failed)
+                    button(R.string.wizard_continue) { keyScreen() }.requestFocus()
+                }
+            }
+        }.start()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
