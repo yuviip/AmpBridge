@@ -1,4 +1,4 @@
-package com.rotelruntime.diagnostics
+package com.rotelbridge.diagnostics
 
 import android.accessibilityservice.AccessibilityService
 import android.view.KeyEvent
@@ -40,7 +40,12 @@ class VolumeDiagnosticService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
-    override fun onInterrupt() { SetupKeyCapture.connected = false; runtime.reset() }
+    override fun onInterrupt() { runtime.reset() }
+    override fun onUnbind(intent: android.content.Intent?): Boolean {
+        SetupKeyCapture.connected = false
+        runtime.reset()
+        return super.onUnbind(intent)
+    }
     override fun onServiceConnected() {
         super.onServiceConnected()
         SetupKeyCapture.connected = true
