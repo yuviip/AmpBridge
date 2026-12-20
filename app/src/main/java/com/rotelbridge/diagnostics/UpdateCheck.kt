@@ -12,11 +12,32 @@ internal object UpdateCheck {
     private val allowedHost: String? = null
     enum class Result { NOT_CONFIGURED, CURRENT, AVAILABLE, FAILED }
 
+    @Volatile private var available: UpdateManifest? = null
+
+    fun availableManifest(): UpdateManifest? = available
+
+    @Suppress("DEPRECATION")
+    fun downloadAvailable(context: Context, expected: UpdateManifest): java.io.File {
+        check(checking.compareAndSet(false, true)) { "Update operation busy" }
+        try {
+            check(available == expected) { "Update metadata changed" }
+            val host = allowedHost ?: error("Update origin not configured")
+            val info = context.packageManager.getPackageInfo(context.packageName, 0)
+            val installed = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+            val file = UpdateDownload.download(expected, installed, context.packageName, host, context.cacheDir)
+            if (!AndroidUpdateVerifier.verify(context, file, expected)) {
+                file.delete()
+                error("APK verification failed")
+            }
+            return file
+        } finally { checking.set(false) }
+    }
+
     private val checking = java.util.concurrent.atomic.AtomicBoolean(false)
 
     fun run(context: Context): Result {
         if (!checking.compareAndSet(false, true)) return Result.FAILED
-        return try { check(context) } finally { checking.set(false) }
+        return try { available = null; check(context) } finally { checking.set(false) }
     }
 
     @Suppress("DEPRECATION")
@@ -52,7 +73,7 @@ internal object UpdateCheck {
             val info = context.packageManager.getPackageInfo(context.packageName, 0)
             val installed = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
             if (!manifest.eligible(0, context.packageName, host)) Result.FAILED
-            else if (manifest.versionCode <= installed) Result.CURRENT else Result.AVAILABLE
+            else if (manifest.versionCode <= installed) Result.CURRENT else { available = manifest; Result.AVAILABLE }
         } catch (_: Exception) { Result.FAILED }
     }
 }
