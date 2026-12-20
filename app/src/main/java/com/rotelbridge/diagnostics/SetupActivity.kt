@@ -28,6 +28,11 @@ class SetupActivity : Activity() {
             else -> return
         }
         screen(title)
+        if (wizard.step == SetupWizard.Step.COMPLETE) {
+            content.addView(TextView(this).apply { setText(R.string.wizard_completion_detail) })
+            button(R.string.wizard_done) { finish() }.requestFocus()
+            return
+        }
         if (wizard.step == SetupWizard.Step.POWER) {
             button(if (wizard.powerKeyObserved) R.string.wizard_continue else R.string.wizard_skip) {
                 wizard.finishPower(); keyScreen()
@@ -151,9 +156,9 @@ class SetupActivity : Activity() {
         val candidate = pendingCandidate ?: return
         screen(R.string.wizard_permission)
         content.addView(TextView(this).apply { setText(R.string.wizard_permission_detail) })
-        if (accessibilityEnabled()) {
+        if (accessibilityEnabled() && SetupKeyCapture.connected) {
             button(R.string.wizard_continue) {
-                if (accessibilityEnabled() && wizard.select(candidate, true)) {
+                if (accessibilityEnabled() && SetupKeyCapture.connected && wizard.select(candidate, true)) {
                     pendingCandidate = null
                     keyScreen()
                 } else permissionScreen()
@@ -163,12 +168,14 @@ class SetupActivity : Activity() {
                 startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
             }.requestFocus()
         }
+        button(R.string.wizard_retry) { permissionScreen() }
         button(R.string.wizard_cancel) { pendingCandidate = null; selection(emptyList(), true) }
     }
     override fun onResume() {
         super.onResume()
         SetupKeyCapture.attach(capture)
         if (pendingCandidate != null) permissionScreen()
+        else if (wizard.target != null && wizard.step != SetupWizard.Step.COMPLETE && (!accessibilityEnabled() || !SetupKeyCapture.connected)) welcome()
     }
     override fun onPause() { SetupKeyCapture.detach(capture); super.onPause() }
     override fun onStop() { invalidateSearch(); super.onStop() }
