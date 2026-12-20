@@ -68,10 +68,48 @@ class SetupActivity : Activity() {
         if (incomplete) content.addView(TextView(this).apply { setText(R.string.wizard_partial) })
         // Candidate display only until explicit verification UI is implemented.
         candidates.forEach { candidate ->
-            content.addView(TextView(this).apply { text = candidate.evidence.model + " — " + candidate.host; textSize = 20f })
+            content.addView(Button(this).apply { text = candidate.evidence.model + " — " + candidate.host; isFocusable = true; setOnClickListener { verify(candidate.host, candidate.evidence.mac) } })
         }
-        button(R.string.wizard_manual) { startActivity(android.content.Intent(this, MainActivity::class.java)) }.requestFocus()
+        button(R.string.wizard_manual) { manual() }.requestFocus()
         button(R.string.wizard_cancel) { welcome() }
+    }
+    private fun manual() {
+        invalidateSearch()
+        screen(R.string.wizard_manual)
+        content.addView(TextView(this).apply { text = "Rotel RC-1590MKII" })
+        val ip = EditText(this).apply {
+            hint = "IPv4"
+            inputType = android.text.InputType.TYPE_CLASS_PHONE
+            setSingleLine(true)
+        }
+        content.addView(ip)
+        button(R.string.wizard_continue) { verify(ip.text.toString(), null) }
+        button(R.string.wizard_cancel) { selection(emptyList(), true) }
+        ip.requestFocus()
+    }
+    private fun verify(host: String, expectedMac: String?) {
+        invalidateSearch()
+        val token = generation
+        screen(R.string.wizard_selection)
+        content.addView(TextView(this).apply { setText(R.string.wizard_checking) })
+        button(R.string.wizard_cancel) { invalidateSearch(); selection(emptyList(), true) }.requestFocus()
+        Thread {
+            val result = try { ManualTargetVerification().verify("rotel-rc1590mkii", host, expectedMac) }
+                catch (_: Exception) { ManualTargetVerification.Result.Unreachable }
+            runOnUiThread {
+                if (!isDestroyed && !isFinishing && generation == token) {
+                    screen(R.string.wizard_selection)
+                    if (result is ManualTargetVerification.Result.Candidate) {
+                        content.addView(TextView(this).apply { text = result.evidence.model + " — " + result.host })
+                        content.addView(TextView(this).apply { setText(R.string.wizard_verified_readonly) })
+                    } else {
+                        content.addView(TextView(this).apply { setText(R.string.wizard_verify_failed) })
+                    }
+                    button(R.string.wizard_manual) { manual() }.requestFocus()
+                    button(R.string.wizard_cancel) { selection(emptyList(), true) }
+                }
+            }
+        }.start()
     }
     override fun onStop() { invalidateSearch(); super.onStop() }
 }
