@@ -2,7 +2,7 @@ package com.rotelbridge.diagnostics
 
 /** Candidate facade; not wired to the diagnostic service. */
 internal class ControlSession(send: (RotelFeedbackTransport.Operation) -> RotelFeedbackTransport.Outcome) : AutoCloseable {
-    private val core = SessionCore(ControlEngineCore(
+    private val core = SessionCore(ControlEngineCore<String>(
         { command ->
             val op = when(command) {
                 AmplifierCommand.VOLUME_UP -> RotelFeedbackTransport.Operation.UP
