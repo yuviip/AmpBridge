@@ -13,8 +13,20 @@ android {
         versionName = "0.1.1"
     }
     buildFeatures { buildConfig = true }
+    val signingPath = System.getenv("AMPBRIDGE_KEYSTORE")
+    signingConfigs {
+        if (!signingPath.isNullOrBlank()) {
+            create("distribution") {
+                storeFile = file(signingPath)
+                storePassword = requireNotNull(System.getenv("AMPBRIDGE_STORE_PASSWORD"))
+                keyAlias = "ampbridge"
+                keyPassword = requireNotNull(System.getenv("AMPBRIDGE_STORE_PASSWORD"))
+            }
+        }
+    }
     buildTypes {
         debug {
+            if (!signingPath.isNullOrBlank()) signingConfig = signingConfigs.getByName("distribution")
             val physical = providers.gradleProperty("ampbridgePhysicalAcceptance").orNull == "true"
             buildConfigField("boolean", "PHYSICAL_ACCEPTANCE", physical.toString())
         }
