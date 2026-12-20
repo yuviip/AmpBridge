@@ -13,6 +13,7 @@ class MainActivity : Activity() {
     private lateinit var history: TextView
     private var probeGeneration = 0L
     private var statusBusy = false
+    private var volumeBusy = false
     private val refresh = object : Runnable {
         override fun run() {
             history.text = DiagnosticEvents.snapshot().ifEmpty { "Waiting for volume events..." }
@@ -54,9 +55,12 @@ class MainActivity : Activity() {
         }
         layout.addView(ip)
         val result = TextView(this).apply { text = "Connection not checked in this session" }
+        val status = TextView(this).apply { text = "Amplifier status: not checked" }
         val probeButton = Button(this).apply {
             text = "Read Rotel volume (no changes)"
             setOnClickListener {
+                if (volumeBusy || statusBusy) { result.text = "Another check is running"; return@setOnClickListener }
+                volumeBusy = true
                 val host = ip.text.toString()
                 val token = ++probeGeneration
                 isEnabled = false
@@ -68,6 +72,8 @@ class MainActivity : Activity() {
                     }
                     catch (e: Exception) { "Probe failed: " + (e.message ?: e.javaClass.simpleName) }
                     runOnUiThread {
+                        volumeBusy = false
+                        if (!isDestroyed) isEnabled = true
                         if (!isDestroyed && token == probeGeneration) {
                             if (message.startsWith("Rotel response: ") && ip.text.toString() == host) {
                                 preferences.edit().putString("rotel_ipv4", host.trim()).apply()
@@ -83,8 +89,9 @@ class MainActivity : Activity() {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 probeGeneration++
-                probeButton.isEnabled = true
+                probeButton.isEnabled = !volumeBusy
                 result.text = "Address changed — connection not checked"
+                status.text = "Address changed — refresh required"
             }
             override fun afterTextChanged(s: android.text.Editable?) {}
         })
@@ -93,7 +100,7 @@ class MainActivity : Activity() {
             text = "Forget saved address"
             setOnClickListener {
                 probeGeneration++
-                probeButton.isEnabled = true
+                probeButton.isEnabled = !volumeBusy
                 preferences.edit().remove("rotel_ipv4").apply()
                 ip.setText("")
                 result.text = "Saved address cleared"
@@ -131,7 +138,6 @@ class MainActivity : Activity() {
             text = ControlStatus().let { it.headline() + "\n" + it.detail() }
             textSize = 18f
         })
-        val status = TextView(this).apply { text = "Amplifier status: not checked" }
         val accessibility = TextView(this)
         layout.addView(accessibility)
         layout.addView(status)
@@ -143,7 +149,7 @@ class MainActivity : Activity() {
                     .any { it.resolveInfo.serviceInfo.packageName == packageName &&
                         it.resolveInfo.serviceInfo.name == VolumeDiagnosticService::class.java.name }
                 accessibility.text = "Accessibility enabled: " + enabled + " (not proof of key capture)"
-                if (statusBusy) return@setOnClickListener
+                if (statusBusy || volumeBusy) { status.text = "Another check is running"; return@setOnClickListener }
                 statusBusy = true
                 isEnabled = false
                 val host = ip.text.toString()
