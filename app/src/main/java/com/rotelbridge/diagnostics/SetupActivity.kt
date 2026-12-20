@@ -78,10 +78,11 @@ class SetupActivity : Activity() {
                                 val requested = saved && getSharedPreferences("diagnostic_settings", MODE_PRIVATE).edit()
                                     .putBoolean("pref_volume", true).putBoolean("pref_mute", true)
                                     .putBoolean("pref_power_on", false).putBoolean("pref_power_off", false).commit()
-                                if (requested && RuntimeAdmissionStore.publish(receipt, target)) {
+                                if (requested && DurableAcceptanceStore.save(this, target, receipt) && RuntimeAdmissionStore.publish(receipt, target)) {
                                     cancelRehearsal()
                                     finish()
                                 } else {
+                                    DurableAcceptanceStore.clear(this)
                                     receipt.revoke()
                                     cancelRehearsal()
                                     keyScreen()
