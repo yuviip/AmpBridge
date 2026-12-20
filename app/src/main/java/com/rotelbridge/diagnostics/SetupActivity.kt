@@ -21,7 +21,7 @@ class SetupActivity : Activity() {
         }
     }
     private val acceptanceUi = AcceptanceUiState()
-    private val physicalAcceptanceEnabled = false
+    private val physicalAcceptanceEnabled = BuildConfig.PHYSICAL_ACCEPTANCE
     private var rehearsal = false
     private var rehearsalExpected: VolumeCommand? = null
     private var rehearsalConfirm: Button? = null
@@ -163,7 +163,7 @@ class SetupActivity : Activity() {
             setSingleLine(true)
         }
         content.addView(ceiling)
-        content.addView(TextView(this).apply { setText(R.string.acceptance_consent_locked) })
+        content.addView(TextView(this).apply { setText(if (physicalAcceptanceEnabled) R.string.physical_test_warning else R.string.acceptance_consent_locked) })
         // Physical factory is gated until the controlled test build is approved.
         val proceed = button(R.string.wizard_continue) {
             val limit = AcceptanceConsent.ceiling(confirmed.isChecked, ceiling.text.toString())
