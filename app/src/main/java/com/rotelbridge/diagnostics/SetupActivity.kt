@@ -231,6 +231,7 @@ class SetupActivity : Activity() {
         invalidateSearch()
         cancelRehearsal()
         pendingCandidate = null
+        DurableAcceptanceStore.clear(this)
         getSharedPreferences("wizard_diagnostic_result", MODE_PRIVATE).edit().clear().apply()
         wizard.reset()
         screen(R.string.wizard_welcome)
