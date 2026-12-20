@@ -21,16 +21,22 @@ class ControlRecoveryTest {
             assertEquals(ControlSettings(volume=true,mute=true),it.status().capabilities)
         }
     }
-    @Test fun exhaustionStopsUntilExplicitActivation() {
+    @Test fun prolongedOutageKeepsNativeFallbackUntilVerifiedRecovery() {
         ControlSession { RotelFeedbackTransport.Outcome.Uncertain }.use {
             fail(it)
             assertNull(it.nextRecoveryProbe(0))
             listOf(2000L,7000L,22000L,52000L).forEach { now ->
                 assertFalse(it.completeRecoveryProbe(it.nextRecoveryProbe(now)!!,false,now))
             }
-            assertEquals(ControlPhase.UNAVAILABLE,it.status().phase)
-            assertNull(it.nextRecoveryProbe(100000))
-            assertNull(it.nextRecoveryProbe(200000))
+            assertEquals(ControlPhase.RECOVERING,it.status().phase)
+            assertFalse(it.key(VolumeCommand.UP,true,0,100000))
+            assertFalse(it.key(VolumeCommand.UP,false,0,100001))
+            assertNull(it.nextRecoveryProbe(111999))
+            assertFalse(it.completeRecoveryProbe(it.nextRecoveryProbe(112000)!!,false,112000))
+            assertNull(it.nextRecoveryProbe(171999))
+            assertTrue(it.completeRecoveryProbe(it.nextRecoveryProbe(172000)!!,true,172001))
+            assertEquals(ControlPhase.ACTIVE,it.status().phase)
+            assertEquals(ControlSettings(volume=true,mute=true),it.status().capabilities)
         }
     }
     @Test fun disableInvalidatesProbe() {
