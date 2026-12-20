@@ -9,13 +9,12 @@ import java.util.concurrent.atomic.AtomicBoolean
 internal class DiscoveryScanner(
     private val probe: (String) -> RotelIdentityProbe.Evidence = RotelIdentityProbe::read
 ) {
-    private companion object { val running = AtomicBoolean(false) }
     data class Result(val candidates: List<DiscoveryCandidates.Candidate>, val incomplete: Boolean)
 
     fun scan(localIp: String, prefix: Int, cancelled: AtomicBoolean, networkValid: () -> Boolean = { true }): Result {
         val hosts = DiscoveryCandidates.hosts(localIp, prefix)
         if (!networkValid()) return Result(emptyList(), true)
-        if (!running.compareAndSet(false, true)) return Result(emptyList(), true)
+        if (!DiagnosticProbeGate.shared.acquire()) return Result(emptyList(), true)
         val pool = Executors.newFixedThreadPool(8)
         try {
             val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(45)
@@ -44,7 +43,7 @@ internal class DiscoveryScanner(
         } finally {
             pool.shutdownNow()
             try { pool.awaitTermination(6, TimeUnit.SECONDS) }
-            finally { running.set(false) }
+            finally { DiagnosticProbeGate.shared.release() }
         }
     }
 }
