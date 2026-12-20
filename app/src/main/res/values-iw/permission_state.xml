@@ -1,0 +1,7 @@
+<resources>
+    <string name="permission_state_not_registered">שירות הנגישות אינו רשום במערכת</string>
+    <string name="permission_state_disabled">שירות הנגישות כבוי</string>
+    <string name="permission_state_waiting">הנגישות מופעלת; ממתינים לחיבור השירות</string>
+    <string name="permission_state_connected">שירות הנגישות מחובר</string>
+    <string name="permission_state_unknown">לא ניתן לבדוק את מצב הנגישות</string>
+</resources>

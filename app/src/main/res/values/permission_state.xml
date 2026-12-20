@@ -1,0 +1,7 @@
+<resources>
+    <string name="permission_state_not_registered">Accessibility service not registered</string>
+    <string name="permission_state_disabled">Accessibility service is disabled</string>
+    <string name="permission_state_waiting">Accessibility enabled; waiting for service connection</string>
+    <string name="permission_state_connected">Accessibility service connected</string>
+    <string name="permission_state_unknown">Accessibility status unavailable</string>
+</resources>

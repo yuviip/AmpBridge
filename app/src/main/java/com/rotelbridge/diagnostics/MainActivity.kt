@@ -17,8 +17,9 @@ class MainActivity : Activity() {
             if (!foreground) return
             val target = RuntimePreferences.target(this@MainActivity)
             val accepted = target != null && DurableAcceptanceStore.load(this@MainActivity, target) != null
+            val permission = AccessibilityPermissionSnapshot.read(this@MainActivity)
             admissionStatus.setText(when {
-                !SetupKeyCapture.connected -> R.string.product_service_disconnected
+                permission != AccessibilityPermissionState.CONNECTED -> AccessibilityPermissionSnapshot.label(permission)
                 accepted -> R.string.product_acceptance_saved
                 else -> R.string.product_locked
             })

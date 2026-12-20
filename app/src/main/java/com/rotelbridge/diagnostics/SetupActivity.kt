@@ -12,9 +12,11 @@ class SetupActivity : Activity() {
     private lateinit var content: LinearLayout
     private var pendingCandidate: ManualTargetVerification.Result.Candidate? = null
 
+    private var displayedPermissionState: AccessibilityPermissionState? = null
     private val connectionHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val connectionCheck = object : Runnable {
         override fun run() {
+            if (pendingCandidate != null && displayedPermissionState != AccessibilityPermissionSnapshot.read(this@SetupActivity)) permissionScreen()
             if (wizard.target != null && (rehearsal || wizard.step != SetupWizard.Step.COMPLETE) &&
                 (!SetupKeyCapture.connected || !accessibilityEnabled())) welcome()
             connectionHandler.postDelayed(this, 500)
@@ -327,12 +329,15 @@ class SetupActivity : Activity() {
     }
     private fun permissionScreen() {
         val candidate = pendingCandidate ?: return
+        val state = AccessibilityPermissionSnapshot.read(this)
+        displayedPermissionState = state
         screen(R.string.wizard_permission)
+        content.addView(TextView(this).apply { setText(AccessibilityPermissionSnapshot.label(state)); textSize = 20f })
         content.addView(TextView(this).apply { setText(R.string.wizard_permission_detail) })
         content.addView(TextView(this).apply { setText(R.string.device_accessibility_hint) })
-        if (accessibilityEnabled() && SetupKeyCapture.connected) {
+        if (state == AccessibilityPermissionState.CONNECTED) {
             button(R.string.wizard_continue) {
-                if (accessibilityEnabled() && SetupKeyCapture.connected && wizard.select(candidate, true)) {
+                if (AccessibilityPermissionSnapshot.read(this) == AccessibilityPermissionState.CONNECTED && wizard.select(candidate, true)) {
                     pendingCandidate = null
                     keyScreen()
                 } else permissionScreen()

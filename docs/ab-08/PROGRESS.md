@@ -35,3 +35,5 @@ G started: removed power preference switches from diagnostics; reset clears lega
 G: setup wizard now completes after ordered volume up/down/mute observation; power capture ignored by UI and legacy saved power observation explicitly false. Legacy enum/methods retained for compatibility but no active transition enters POWER. Updated wizard regression, not run. No admission change.
 
 G: public settings navigation helper opens accessibility, package-specific app details and unknown-source install permission with OEM fallback and localized failure message. Setup retains existing onResume permission recheck. No overlay permission requested (accessibility overlay architecture), no restricted-settings bypass, no automatic installation. Exact Sony screens and D-pad behavior unverified.
+
+G: shared accessibility state classifier and localized labels distinguish unregistered, disabled, enabled but disconnected, connected, unknown. Setup updates on state changes while foreground and rechecks before mapping; main uses same classifier. Connected is not proof of runtime readiness or physical admission. Test authored, not run. OEM UI and polling cost unverified.
