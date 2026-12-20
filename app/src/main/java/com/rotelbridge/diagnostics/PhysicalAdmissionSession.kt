@@ -1,0 +1,57 @@
+package com.rotelbridge.diagnostics
+
+/** In-memory acceptance state. No preference can manufacture physical evidence.
+ * Observations must come from the controlled test runner, not wizard completion.
+ */
+internal class PhysicalAdmissionSession(private val target: RuntimeTarget) {
+    private var approved = false
+    private var endpoint = false
+    private var up = false
+    private var down = false
+    private var mute = false
+    private var closed = false
+
+    @Synchronized fun approve(lowVolumeConfirmed: Boolean): Boolean {
+        if (closed || !lowVolumeConfirmed) return false
+        approved = true
+        return true
+    }
+
+    @Synchronized fun verifyEndpoint(observed: RuntimeTarget?, readableVolume: Boolean): Boolean {
+        if (closed || !approved || observed != target || !readableVolume) {
+            revoke()
+            return false
+        }
+        endpoint = true
+        return true
+    }
+
+    @Synchronized fun record(command: VolumeCommand, observed: RuntimeTarget,
+        keyVerified: Boolean, feedbackVerified: Boolean): Boolean {
+        if (closed || !approved || !endpoint || observed != target || !keyVerified || !feedbackVerified) {
+            revoke()
+            return false
+        }
+        when (command) {
+            VolumeCommand.UP -> up = true
+            VolumeCommand.DOWN -> down = true
+            VolumeCommand.MUTE -> mute = true
+        }
+        return true
+    }
+
+    @Synchronized fun evidence(current: RuntimeTarget?): AdmissionEvidence {
+        if (closed || current != target) return AdmissionEvidence()
+        return AdmissionEvidence(ownerApproved = approved, endpointVerified = endpoint,
+            volumeKeysVerified = up && down, muteKeyVerified = mute)
+    }
+
+    @Synchronized fun revoke() {
+        closed = true
+        approved = false
+        endpoint = false
+        up = false
+        down = false
+        mute = false
+    }
+}
