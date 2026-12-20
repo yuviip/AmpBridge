@@ -10,6 +10,7 @@ class SetupActivity : Activity() {
     private var cancellation = AtomicBoolean(false)
     private var generation = 0L
     private lateinit var content: LinearLayout
+    private var pendingCandidate: ManualTargetVerification.Result.Candidate? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -32,6 +33,7 @@ class SetupActivity : Activity() {
         content.addView(this)
     }
     private fun welcome() {
+        pendingCandidate = null
         wizard.reset()
         screen(R.string.wizard_welcome)
         button(R.string.wizard_continue) { wizard.start(); discover() }.requestFocus()
@@ -88,6 +90,7 @@ class SetupActivity : Activity() {
         ip.requestFocus()
     }
     private fun verify(host: String, expectedMac: String?) {
+        pendingCandidate = null
         invalidateSearch()
         val token = generation
         screen(R.string.wizard_selection)
@@ -102,6 +105,7 @@ class SetupActivity : Activity() {
                     if (result is ManualTargetVerification.Result.Candidate) {
                         content.addView(TextView(this).apply { text = result.evidence.model + " — " + result.host })
                         content.addView(TextView(this).apply { setText(R.string.wizard_verified_readonly) })
+                        button(R.string.wizard_continue) { pendingCandidate = result; permissionScreen() }
                     } else {
                         content.addView(TextView(this).apply { setText(R.string.wizard_verify_failed) })
                     }
@@ -110,6 +114,38 @@ class SetupActivity : Activity() {
                 }
             }
         }.start()
+    }
+    private fun accessibilityEnabled(): Boolean {
+        val manager = getSystemService(android.view.accessibility.AccessibilityManager::class.java)
+        return manager?.getEnabledAccessibilityServiceList(android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+            ?.any { info ->
+                val service = info.resolveInfo.serviceInfo
+                service.packageName == packageName && service.name == VolumeDiagnosticService::class.java.name
+            } == true
+    }
+    private fun permissionScreen() {
+        val candidate = pendingCandidate ?: return
+        screen(R.string.wizard_permission)
+        content.addView(TextView(this).apply { setText(R.string.wizard_permission_detail) })
+        if (accessibilityEnabled()) {
+            button(R.string.wizard_continue) {
+                if (accessibilityEnabled() && wizard.select(candidate, true)) {
+                    pendingCandidate = null
+                    screen(R.string.wizard_volume_up)
+                    content.addView(TextView(this).apply { setText(R.string.wizard_capture_pending) })
+                    button(R.string.wizard_cancel) { welcome() }.requestFocus()
+                } else permissionScreen()
+            }.requestFocus()
+        } else {
+            button(R.string.wizard_open_settings) {
+                startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            }.requestFocus()
+        }
+        button(R.string.wizard_cancel) { pendingCandidate = null; selection(emptyList(), true) }
+    }
+    override fun onResume() {
+        super.onResume()
+        if (pendingCandidate != null) permissionScreen()
     }
     override fun onStop() { invalidateSearch(); super.onStop() }
 }
