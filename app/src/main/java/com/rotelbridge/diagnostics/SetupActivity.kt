@@ -12,6 +12,14 @@ class SetupActivity : Activity() {
     private lateinit var content: LinearLayout
     private var pendingCandidate: ManualTargetVerification.Result.Candidate? = null
 
+    private val connectionHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val connectionCheck = object : Runnable {
+        override fun run() {
+            if (wizard.target != null && wizard.step != SetupWizard.Step.COMPLETE &&
+                (!SetupKeyCapture.connected || !accessibilityEnabled())) welcome()
+            connectionHandler.postDelayed(this, 500)
+        }
+    }
     private val capture: (VolumeCommand?, Boolean) -> Unit = { command, power ->
         val previous = wizard.step
         if (command != null) wizard.observe(command, true)
@@ -30,7 +38,17 @@ class SetupActivity : Activity() {
         screen(title)
         if (wizard.step == SetupWizard.Step.COMPLETE) {
             content.addView(TextView(this).apply { setText(R.string.wizard_completion_detail) })
-            button(R.string.wizard_done) { finish() }.requestFocus()
+            button(R.string.wizard_done) {
+                val target = wizard.target
+                if (target != null) getSharedPreferences("wizard_diagnostic_result", MODE_PRIVATE).edit()
+                    .clear().putString("host", target.host)
+                    .putString("model", target.evidence.model)
+                    .putString("mac", target.evidence.mac)
+                    .putBoolean("keys_observed", true)
+                    .putBoolean("power_key_observed", wizard.powerKeyObserved)
+                    .putLong("observed_at", System.currentTimeMillis()).apply()
+                finish()
+            }.requestFocus()
             return
         }
         if (wizard.step == SetupWizard.Step.POWER) {
@@ -174,9 +192,10 @@ class SetupActivity : Activity() {
     override fun onResume() {
         super.onResume()
         SetupKeyCapture.attach(capture)
+        connectionHandler.post(connectionCheck)
         if (pendingCandidate != null) permissionScreen()
         else if (wizard.target != null && wizard.step != SetupWizard.Step.COMPLETE && (!accessibilityEnabled() || !SetupKeyCapture.connected)) welcome()
     }
-    override fun onPause() { SetupKeyCapture.detach(capture); super.onPause() }
+    override fun onPause() { connectionHandler.removeCallbacks(connectionCheck); SetupKeyCapture.detach(capture); super.onPause() }
     override fun onStop() { invalidateSearch(); super.onStop() }
 }
