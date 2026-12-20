@@ -8,7 +8,7 @@ internal class SessionCore<F>(
     private var permitted = ControlSettings()
     private var phase = ControlPhase.LOCKED
     private var closed = false
-    private val recovery = RecoveryPolicy()
+    private val recovery = RecoveryPolicy(continuous = true)
     private var recoverySettings = ControlSettings()
     private var recoveryEvidence = AdmissionEvidence()
 
