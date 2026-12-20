@@ -31,10 +31,9 @@ internal class RotelDriver(
         }
         val gate = runtimeGate
         if (gate != null && !gate.acquire()) return AmplifierOutcome.Uncertain
-        val outcome = try {
+        try {
             if (Thread.currentThread().isInterrupted || !maySend(command)) return AmplifierOutcome.Unsupported
-            send(op)
-        } finally { gate?.release() }
+            val outcome = send(op)
         if (outcome !is RotelFeedbackTransport.Outcome.Observed) return AmplifierOutcome.Uncertain
         val frame = outcome.frame
         val status = when(command) {
@@ -45,6 +44,16 @@ internal class RotelDriver(
             AmplifierCommand.POWER_ON -> if(frame == "power=on") AmplifierStatus(poweredOn=true) else return AmplifierOutcome.Uncertain
             AmplifierCommand.POWER_OFF -> if(frame == "power=standby") AmplifierStatus(poweredOn=false) else return AmplifierOutcome.Uncertain
         }
+        // A matching unsolicited frame is not a command acknowledgement. Require independent readback.
+        if (command in setOf(AmplifierCommand.VOLUME_UP, AmplifierCommand.VOLUME_DOWN, AmplifierCommand.TOGGLE_MUTE)) {
+            if (Thread.currentThread().isInterrupted || !maySend(command)) return AmplifierOutcome.Uncertain
+            val current = readStatus()
+            if (!RotelReadbackAgreement.matches(status, current)) return AmplifierOutcome.Uncertain
+            if (Thread.currentThread().isInterrupted || !maySend(command)) return AmplifierOutcome.Uncertain
+        }
         return AmplifierOutcome.Observed(status)
+        } catch (_: Exception) {
+            return AmplifierOutcome.Uncertain
+        } finally { gate?.release() }
     }
 }
