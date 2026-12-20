@@ -9,6 +9,17 @@ import android.widget.TextView
 import android.widget.Button
 
 class MainActivity : Activity() {
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private lateinit var history: TextView
+    private val refresh = object : Runnable {
+        override fun run() {
+            history.text = DiagnosticEvents.snapshot().ifEmpty { "Waiting for volume events..." }
+            handler.postDelayed(this, 500)
+        }
+    }
+    override fun onStart() { super.onStart(); handler.post(refresh) }
+    override fun onStop() { handler.removeCallbacks(refresh); super.onStop() }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val layout = LinearLayout(this).apply {
@@ -23,6 +34,12 @@ class MainActivity : Activity() {
             text = "Open accessibility settings"
             setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         })
+        layout.addView(Button(this).apply {
+            text = "Clear events"
+            setOnClickListener { DiagnosticEvents.clear() }
+        })
+        history = TextView(this).apply { textSize = 16f }
+        layout.addView(android.widget.ScrollView(this).apply { addView(history) }, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(layout)
     }
 }
