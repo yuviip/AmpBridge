@@ -94,7 +94,8 @@ class AmplifierServiceRuntimeTest {
             assertTrue(runtime.key(VolumeCommand.UP, true, 1, 2100))
             assertNull(runtime.nextRecovery(2200))
             assertTrue(runtime.key(VolumeCommand.UP, false, 0, 2300))
-            assertNotNull(runtime.nextRecovery(2400))
+            assertNull(runtime.nextRecovery(2400))
+            assertNotNull(runtime.nextRecovery(4400))
         }
     }
 }
