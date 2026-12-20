@@ -44,3 +44,13 @@ Mute remains part of MVP. Add RV-10: verify Sony standby/wake lifecycle signals 
 
 ## Unified engine checkpoint
 CI run 50584567973 succeeded for commit 21c314d (40 authored unit tests). The diagnostic UI now stores four independent control preferences; they are not activation permissions and are never consumed by the accessibility service. Restart does not arm control. Latest UI change awaits CI and physical D-pad validation.
+
+## Install on Android TV / Google TV
+
+Open the **Downloader** app on your TV and enter the following code:
+
+**`8347511`**
+
+Alternatively, open [http://aftv.news/8347511](http://aftv.news/8347511) in Downloader.
+
+This is the user-provided download shortcut for the physical test build. Power control is disabled in this version; follow the setup wizard and complete physical acceptance before enabling amplifier control.
