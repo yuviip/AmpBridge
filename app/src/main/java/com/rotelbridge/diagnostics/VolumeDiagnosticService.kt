@@ -40,18 +40,20 @@ class VolumeDiagnosticService : AccessibilityService() {
         runtime.reset()
     }
     private val preferencesChanged = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        RuntimeAdmissionStore.clear()
         if (SetupKeyCapture.connected) reloadLockedSession()
     }
     private fun reloadLockedSession() {
         resetSession()
         val target = RuntimePreferences.target(this) ?: return
-        val driver = RotelDriver(target.host)
-        runtime.replace(driver, RuntimePreferences.requested(this), RuntimePreferences.admission())
+        val binding = RuntimeAdmissionStore.binding(target)
+        val driver = binding?.driver ?: RotelDriver(target.host)
+        runtime.replace(driver, RuntimePreferences.requested(this), binding?.evidence() ?: AdmissionEvidence())
         overlayScale = driver.descriptor.volumeScale
         overlay = VolumeOverlayView(this)
         overlayHandler.post(overlayTick)
         val probe = RuntimeRecoveryProbe()
-        recoveryRunner = AmplifierRecoveryRunner(runtime, { probe.observe(target) },
+        recoveryRunner = AmplifierRecoveryRunner(runtime, { binding?.observe() ?: probe.observe(target) },
             android.os.SystemClock::elapsedRealtime)
     }
     private val screenReceiver = object : android.content.BroadcastReceiver() {
@@ -82,6 +84,7 @@ class VolumeDiagnosticService : AccessibilityService() {
         }
         unregisterPreferenceListeners()
         SetupKeyCapture.connected = false
+        RuntimeAdmissionStore.clear()
         resetSession()
         runtime.close()
         super.onDestroy()
