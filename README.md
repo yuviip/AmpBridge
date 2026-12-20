@@ -12,7 +12,7 @@ Diagnostic CI passed on commit a9505ede (run 50570640859). Unit tests, debug APK
 | RV-01 | Build Kotlin diagnostic APK and CI | Done (CI verified) |
 | RV-02 | Read-only key capture and network probe | Implemented; mock TCP tests passed; device verification pending |
 | RV-03 | On-site feasibility gate | Blocked: physical access |
-| RV-04 | TCP client and bounded command routing with mock tests | In progress: isolated policy and tests authored; CI pending |
+| RV-04 | TCP client and bounded command routing with mock tests | In progress: isolated policy, TCP transport, zero-backlog dispatcher and readiness controller implemented; 22 tests authored in total; latest CI pending |
 | RV-05 | TV settings UI and explicit activation | Pending |
 | RV-06 | On-site acceptance and rollback | Pending |
 
@@ -33,3 +33,5 @@ D001: Start with an independent minimal diagnostic implementation using public A
 
 ## Deferred distribution
 Downloader-compatible direct APK hosting, stable signing and optional update discovery deferred by owner. No public distribution configured.
+
+Controller admission requires a fresh valid read-only probe and explicit arm. Disable invalidates pending admission. No automatic rearm, no live service wiring. A successful probe is not continuous availability; in-flight writes cannot be guaranteed cancellable.
