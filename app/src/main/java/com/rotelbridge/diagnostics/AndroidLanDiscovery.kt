@@ -7,7 +7,7 @@ import java.net.Inet4Address
 
 /** Never guesses a subnet or scans a VPN/cellular network. */
 internal object AndroidLanDiscovery {
-    data class Scope(val address: String, val prefix: Int)
+    data class Scope(val address: String, val prefix: Int, val network: android.net.Network)
     fun scope(context: Context): Scope? {
         val manager = context.getSystemService(ConnectivityManager::class.java) ?: return null
         val network = manager.activeNetwork ?: return null
@@ -20,7 +20,7 @@ internal object AndroidLanDiscovery {
             val address = link.address
             if (address !is Inet4Address || !address.isSiteLocalAddress || link.prefixLength !in 24..30)
                 null
-            else address.hostAddress?.let { Scope(it, link.prefixLength) }
+            else address.hostAddress?.let { Scope(it, link.prefixLength, network) }
         }.distinct()
         val scope = candidates.singleOrNull() ?: return null
         if (manager.activeNetwork != network) return null
