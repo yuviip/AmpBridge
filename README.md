@@ -35,3 +35,6 @@ D001: Start with an independent minimal diagnostic implementation using public A
 Downloader-compatible direct APK hosting, stable signing and optional update discovery deferred by owner. No public distribution configured.
 
 Controller admission requires a fresh valid read-only probe and explicit arm. Disable invalidates pending admission. No automatic rearm, no live service wiring. A successful probe is not continuous availability; in-flight writes cannot be guaranteed cancellable.
+
+## CI checkpoint
+Runs 50583212095 and 50583288142 completed successfully. Isolated RV-04 implementation passes CI; physical protocol and activation gates remain open. RV-05 diagnostic settings implemented; latest stale-result fix awaits CI. Live activation remains unwired.
