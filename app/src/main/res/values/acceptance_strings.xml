@@ -3,4 +3,8 @@
     <string name="acceptance_checking">Checking amplifier identity and current status. No commands will be sent.</string>
     <string name="acceptance_ready">Identity and status verified. Live testing remains locked.</string>
     <string name="acceptance_failed">Unable to verify amplifier. Check connection and try again.</string>
+    <string name="acceptance_consent">Physical test preparation</string>
+    <string name="acceptance_low_volume">I have manually set a safe listening volume and am beside the amplifier.</string>
+    <string name="acceptance_ceiling">Maximum approved device volume step (1–96)</string>
+    <string name="acceptance_consent_locked">Live testing is not enabled in this build. Continue to simulation only.</string>
 </resources>
