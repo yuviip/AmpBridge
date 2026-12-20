@@ -21,4 +21,7 @@
     <string name="wizard_permission_detail">Enable the AmpBridge diagnostic accessibility service in Android settings. This does not enable amplifier control.</string>
     <string name="wizard_open_settings">Open accessibility settings</string>
     <string name="wizard_capture_pending">Remote key capture is not connected yet.</string>
+    <string name="wizard_retry">Check again</string>
+    <string name="wizard_completion_detail">Remote observation completed. Physical verification is still required before control can be enabled.</string>
+    <string name="wizard_done">Done</string>
 </resources>
