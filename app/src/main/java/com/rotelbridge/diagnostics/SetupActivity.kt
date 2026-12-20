@@ -81,6 +81,7 @@ class SetupActivity : Activity() {
     }
     private fun welcome() {
         pendingCandidate = null
+        getSharedPreferences("wizard_diagnostic_result", MODE_PRIVATE).edit().clear().apply()
         wizard.reset()
         screen(R.string.wizard_welcome)
         button(R.string.wizard_continue) { wizard.start(); discover() }.requestFocus()
@@ -115,7 +116,7 @@ class SetupActivity : Activity() {
     private fun selection(candidates: List<DiscoveryCandidates.Candidate>, incomplete: Boolean) {
         screen(R.string.wizard_selection)
         if (incomplete) content.addView(TextView(this).apply { setText(R.string.wizard_partial) })
-        // Candidate display only until explicit verification UI is implemented.
+        // Explicit selection always requires fresh read-only verification.
         candidates.forEach { candidate ->
             content.addView(Button(this).apply { text = candidate.evidence.model + " — " + candidate.host; isFocusable = true; setOnClickListener { verify(candidate.host, candidate.evidence.mac) } })
         }
