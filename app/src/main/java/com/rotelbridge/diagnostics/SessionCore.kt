@@ -63,6 +63,17 @@ internal class SessionCore<F>(
         phase = ControlPhase.DISABLED
     }
 
+    @Synchronized fun idleActive(): Boolean {
+        refresh()
+        return phase == ControlPhase.ACTIVE && !engine.snapshot().busy
+    }
+
+    @Synchronized fun connectionLost() {
+        if (!idleActive()) return
+        engine.disable()
+        refresh()
+    }
+
     private fun refresh() {
         if (phase == ControlPhase.ACTIVE && !engine.snapshot().armed) {
             permitted = ControlSettings()
