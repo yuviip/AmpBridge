@@ -4,4 +4,9 @@
     <string name="update_current">Already up to date</string>
     <string name="update_available">Update available</string>
     <string name="update_failed">Update check failed</string>
+    <string name="update_install">Download and install update</string>
+    <string name="update_permission">Allow AmpBridge to install updates in Android settings, then try again.</string>
+    <string name="update_confirm">Install version %1$d?</string>
+    <string name="update_preparing">Preparing verified update…</string>
+    <string name="update_requested">Installation requested — follow Android instructions.</string>
 </resources>
