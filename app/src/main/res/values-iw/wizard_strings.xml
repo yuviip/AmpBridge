@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wizard_welcome">הגדרת AmpBridge</string>
+    <string name="wizard_discovery">חיפוש מגבר</string>
+    <string name="wizard_selection">בחירת מגבר</string>
+    <string name="wizard_manual">הזנת כתובת ידנית</string>
+    <string name="wizard_volume_up">לחצו על הגברת עוצמת הקול</string>
+    <string name="wizard_volume_down">לחצו על הנמכת עוצמת הקול</string>
+    <string name="wizard_mute">לחצו על השתקה</string>
+    <string name="wizard_power">הגדרת הדלקה אופציונלית</string>
+    <string name="wizard_complete">הגדרת האבחון הושלמה</string>
+    <string name="wizard_locked">השליטה תישאר מושבתת עד לאימות.</string>
+    <string name="wizard_continue">המשך</string>
+    <string name="wizard_skip">דילוג</string>
+    <string name="wizard_cancel">ביטול</string>
+</resources>
