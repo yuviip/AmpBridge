@@ -1,0 +1,16 @@
+<resources>
+    <string name="diag_local_0">מצב קריאה בלבד — השליטה חסומה עד לבדיקת קבלה. חיבור השמע האופטי אינו משתנה.</string>
+    <string name="diag_local_1">כתובת IPv4 של מגבר Rotel</string>
+    <string name="diag_local_2">החיבור טרם נבדק</string>
+    <string name="diag_local_3">מצב המגבר טרם נבדק</string>
+    <string name="diag_local_4">קריאת עוצמת הקול ללא שינוי</string>
+    <string name="diag_local_5">בדיקה אחרת מתבצעת</string>
+    <string name="diag_local_6">מתחבר…</string>
+    <string name="diag_local_7">הכתובת השתנתה — החיבור טרם נבדק</string>
+    <string name="diag_local_8">הכתובת השתנתה — נדרשת בדיקה חוזרת</string>
+    <string name="diag_local_9">מחיקת כתובת שמורה</string>
+    <string name="diag_local_10">הכתובת השמורה נמחקה</string>
+    <string name="diag_local_11">רענון מצב בקריאה בלבד</string>
+    <string name="diag_local_12">קורא מצב…</string>
+    <string name="diag_local_13">המצב אינו זמין — בדקו את הכתובת</string>
+</resources>

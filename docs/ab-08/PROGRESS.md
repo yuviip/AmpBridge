@@ -39,3 +39,5 @@ G: public settings navigation helper opens accessibility, package-specific app d
 G: shared accessibility state classifier and localized labels distinguish unregistered, disabled, enabled but disconnected, connected, unknown. Setup updates on state changes while foreground and rechecks before mapping; main uses same classifier. Connected is not proof of runtime readiness or physical admission. Test authored, not run. OEM UI and polling cost unverified.
 
 G: setup now shows localized state-specific guidance and binding-only troubleshooting dialog with actual probe snapshot, explicit separate-service instructions and diagnostics shortcut. No automatic permission changes or security bypass. Probe status refreshed on reopening dialog; no proof of key filtering. Build/TV tests pending.
+
+G: localized 14 diagnostic screen labels and connection messages; IP entry explicitly LTR; diagnostics uses shared permission snapshot and safe settings navigation. Raw protocol/status reports and legacy ControlStatus text remain English intentionally pending separation of UI and machine diagnostics. Build and TV checks pending.

@@ -96,7 +96,7 @@ class DiagnosticsActivity : Activity() {
             textSize = 22f
         })
         layout.addView(TextView(this).apply {
-            text = "READ-ONLY MODE — Live control locked until device acceptance. Optical audio is unchanged."
+            text = getString(R.string.diag_local_0)
             textSize = 16f
         })
         serviceReport = TextView(this).apply { textDirection = android.view.View.TEXT_DIRECTION_LTR; textSize = 16f; text = ServiceStartupTrace.report(this@DiagnosticsActivity) }
@@ -149,30 +149,31 @@ class DiagnosticsActivity : Activity() {
         })
         layout.addView(Button(this).apply {
             setText(R.string.diag_accessibility)
-            setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+            setOnClickListener { DeviceSettingsNavigation.accessibility(this) }
         })
         layout.addView(Button(this).apply {
             setText(R.string.diag_clear_events)
             setOnClickListener { DiagnosticEvents.clear() }
         })
         val ip = android.widget.EditText(this).apply {
-            hint = "Rotel LAN IPv4 address"
+            hint = getString(R.string.diag_local_1)
             inputType = android.text.InputType.TYPE_CLASS_PHONE
             setSingleLine(true)
+            textDirection = android.view.View.TEXT_DIRECTION_LTR
             setText(preferences.getString("rotel_ipv4", ""))
         }
         layout.addView(ip)
-        val result = TextView(this).apply { text = "Connection not checked in this session" }
-        val status = TextView(this).apply { text = "Amplifier status: not checked" }
+        val result = TextView(this).apply { text = getString(R.string.diag_local_2) }
+        val status = TextView(this).apply { text = getString(R.string.diag_local_3) }
         val probeButton = Button(this).apply {
-            text = "Read Rotel volume (no changes)"
+            text = getString(R.string.diag_local_4)
             setOnClickListener {
-                if (volumeBusy || statusBusy || !gate.acquire()) { result.text = "Another check is running"; return@setOnClickListener }
+                if (volumeBusy || statusBusy || !gate.acquire()) { result.text = getString(R.string.diag_local_5); return@setOnClickListener }
                 volumeBusy = true
                 val host = ip.text.toString()
                 val token = ++probeGeneration
                 isEnabled = false
-                result.text = "Connecting..."
+                result.text = getString(R.string.diag_local_6)
                 Thread {
                     val message = try {
                         val response = RotelProbe.queryVolume(host)
@@ -199,20 +200,20 @@ class DiagnosticsActivity : Activity() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 probeGeneration++
                 probeButton.isEnabled = !volumeBusy
-                result.text = "Address changed — connection not checked"
-                status.text = "Address changed — refresh required"
+                result.text = getString(R.string.diag_local_7)
+                status.text = getString(R.string.diag_local_8)
             }
             override fun afterTextChanged(s: android.text.Editable?) {}
         })
         layout.addView(result)
         layout.addView(Button(this).apply {
-            text = "Forget saved address"
+            text = getString(R.string.diag_local_9)
             setOnClickListener {
                 probeGeneration++
                 probeButton.isEnabled = !volumeBusy
                 preferences.edit().remove("rotel_ipv4").apply()
                 ip.setText("")
-                result.text = "Saved address cleared"
+                result.text = getString(R.string.diag_local_10)
             }
         })
         layout.addView(TextView(this).apply {
@@ -269,19 +270,15 @@ class DiagnosticsActivity : Activity() {
         layout.addView(accessibility)
         layout.addView(status)
         layout.addView(Button(this).apply {
-            text = "Refresh read-only status"
+            text = getString(R.string.diag_local_11)
             setOnClickListener {
-                val enabled = getSystemService(android.view.accessibility.AccessibilityManager::class.java)
-                    .getEnabledAccessibilityServiceList(android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
-                    .any { it.resolveInfo.serviceInfo.packageName == packageName &&
-                        it.resolveInfo.serviceInfo.name == VolumeDiagnosticService::class.java.name }
-                accessibility.text = "Accessibility enabled: " + enabled + " (not proof of key capture)"
-                if (statusBusy || volumeBusy || !gate.acquire()) { status.text = "Another check is running"; return@setOnClickListener }
+                accessibility.setText(AccessibilityPermissionSnapshot.label(AccessibilityPermissionSnapshot.read(this@DiagnosticsActivity)))
+                if (statusBusy || volumeBusy || !gate.acquire()) { status.text = getString(R.string.diag_local_5); return@setOnClickListener }
                 statusBusy = true
                 isEnabled = false
                 val host = ip.text.toString()
                 val token = probeGeneration
-                status.text = "Reading status..."
+                status.text = getString(R.string.diag_local_12)
                 Thread {
                     val message = try {
                         val s = RotelStatusProbe.read(host)
@@ -290,13 +287,13 @@ class DiagnosticsActivity : Activity() {
                             "\nVolume: " + (s.volume ?: "unknown") +
                             "\nMute: " + (s.mute ?: "unknown") +
                             "\nSnapshot only; fields queried separately"
-                    } catch (_: Exception) { "Status unavailable — check address" }
+                    } catch (_: Exception) { getString(R.string.diag_local_13) }
                     finally { gate.release() }
                     runOnUiThread {
                         statusBusy = false
                         if (!isDestroyed) {
                             isEnabled = true
-                            status.text = if (token == probeGeneration && host == ip.text.toString()) message else "Address changed — refresh required"
+                            status.text = if (token == probeGeneration && host == ip.text.toString()) message else getString(R.string.diag_local_8)
                         }
                     }
                 }.start()

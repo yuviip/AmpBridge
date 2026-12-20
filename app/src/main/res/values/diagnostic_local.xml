@@ -1,0 +1,16 @@
+<resources>
+    <string name="diag_local_0">READ-ONLY MODE — Live control locked until device acceptance. Optical audio is unchanged.</string>
+    <string name="diag_local_1">Rotel LAN IPv4 address</string>
+    <string name="diag_local_2">Connection not checked in this session</string>
+    <string name="diag_local_3">Amplifier status: not checked</string>
+    <string name="diag_local_4">Read Rotel volume (no changes)</string>
+    <string name="diag_local_5">Another check is running</string>
+    <string name="diag_local_6">Connecting...</string>
+    <string name="diag_local_7">Address changed — connection not checked</string>
+    <string name="diag_local_8">Address changed — refresh required</string>
+    <string name="diag_local_9">Forget saved address</string>
+    <string name="diag_local_10">Saved address cleared</string>
+    <string name="diag_local_11">Refresh read-only status</string>
+    <string name="diag_local_12">Reading status...</string>
+    <string name="diag_local_13">Status unavailable — check address</string>
+</resources>
