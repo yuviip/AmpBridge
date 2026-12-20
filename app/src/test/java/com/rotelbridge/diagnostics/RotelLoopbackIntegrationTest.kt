@@ -38,4 +38,35 @@ class RotelLoopbackIntegrationTest {
             }
         }
     }
+    @Test fun delayedAndDuplicateFeedbackDoNotDuplicateWrites() {
+        val script = listOf(Exchange("vol_up!", Fault.DELAYED), Exchange("vol_up!", Fault.DUPLICATE), Exchange("volume?"))
+        RotelLoopbackSimulator(script).use { sim ->
+            val transport = RotelFeedbackTransport.fixture(sim.endpoint)
+            assertEquals(Outcome.Observed("volume=21"), transport.sendOnce(Operation.UP))
+            assertEquals(Outcome.Observed("volume=22"), transport.sendOnce(Operation.UP))
+            assertEquals("volume=22", RotelProbe.queryAddress(sim.endpoint))
+            assertEquals(script.map { it.command }, sim.completedCommands())
+        }
+    }
+
+    @Test fun silentTimeoutLeavesAppliedWriteUncertain() {
+        val script = listOf(Exchange("mute!", Fault.SILENT_TIMEOUT), Exchange("mute?"))
+        RotelLoopbackSimulator(script).use { sim ->
+            assertEquals(Outcome.Uncertain, RotelFeedbackTransport.fixture(sim.endpoint).sendOnce(Operation.MUTE))
+            assertEquals("on", RotelStatusProbe.readQuery(sim.endpoint, "mute?") {
+                RotelStatusProbe.parse(RotelStatusProbe.Field.MUTE, it)
+            })
+            assertEquals(script.map { it.command }, sim.completedCommands())
+        }
+    }
+
+    // Characterization, not acceptance: the current parser cannot attribute same-field feedback.
+    @Test fun staleSameFieldFeedbackExposesCurrentAmbiguity() {
+        val script = listOf(Exchange("vol_up!", Fault.STALE_FIRST), Exchange("volume?"))
+        RotelLoopbackSimulator(script).use { sim ->
+            assertEquals(Outcome.Observed("volume=20"), RotelFeedbackTransport.fixture(sim.endpoint).sendOnce(Operation.UP))
+            assertEquals("volume=21", RotelProbe.queryAddress(sim.endpoint))
+            assertEquals(script.map { it.command }, sim.completedCommands())
+        }
+    }
 }

@@ -8,7 +8,7 @@ import java.util.concurrent.TimeUnit
 
 /** Test-only stateful fixture, not a claim of physical protocol fidelity. */
 internal class RotelLoopbackSimulator(private val script: List<Exchange>) : java.io.Closeable {
-    enum class Fault { NORMAL, FRAGMENTED, DISCONNECT_AFTER_APPLY, MALFORMED, OVERSIZED, UNRELATED_FIRST }
+    enum class Fault { NORMAL, FRAGMENTED, DISCONNECT_AFTER_APPLY, MALFORMED, OVERSIZED, UNRELATED_FIRST, DUPLICATE, STALE_FIRST, SILENT_TIMEOUT, DELAYED }
     data class Exchange(val command: String, val fault: Fault = Fault.NORMAL)
     private val server = ServerSocket(0, 1, InetAddress.getLoopbackAddress()).apply { soTimeout = 4000 }
     val endpoint = server.localSocketAddress as InetSocketAddress
@@ -24,6 +24,7 @@ internal class RotelLoopbackSimulator(private val script: List<Exchange>) : java
                 val command = String(bytes, Charsets.US_ASCII)
                 check(command == exchange.command) { "Unexpected fixture command" }
                 commands.add(command)
+                val previousVolume = volumeFrame()
                 val frame = when (command) {
                     "vol_up!" -> { volume = (volume + 1).coerceAtMost(96); volumeFrame() }
                     "vol_dwn!" -> { volume = (volume - 1).coerceAtLeast(0); volumeFrame() }
@@ -37,12 +38,16 @@ internal class RotelLoopbackSimulator(private val script: List<Exchange>) : java
                 }
                 val end = 36.toChar()
                 val response = when (exchange.fault) {
-                    Fault.DISCONNECT_AFTER_APPLY -> ""
+                    Fault.DISCONNECT_AFTER_APPLY, Fault.SILENT_TIMEOUT -> ""
+                    Fault.DUPLICATE -> frame + end + frame + end
+                    Fault.STALE_FIRST -> previousVolume + end + frame + end
                     Fault.MALFORMED -> "invalid" + end
                     Fault.OVERSIZED -> "x".repeat(513) + end
                     Fault.UNRELATED_FIRST -> "source=opt1" + end + frame + end
                     else -> frame + end
                 }
+                if (exchange.fault == Fault.SILENT_TIMEOUT) Thread.sleep(2400)
+                if (exchange.fault == Fault.DELAYED) Thread.sleep(150)
                 val output = socket.getOutputStream()
                 if (exchange.fault == Fault.FRAGMENTED) {
                     response.forEach { output.write(it.code); output.flush() }

@@ -15,3 +15,5 @@ C: localized new report controls (English/Hebrew), LTR technical snapshot, large
 E in progress: official Rotel V2.00 indexed pages 1, 2 and 14 reviewed against current driver and probes. Core wire vocabulary and TCP port supported by vendor documentation; unsolicited same-field feedback and general text framing remain risks. Full document and physical verification pending. No protocol code or admission changes.
 
 E: test-only stateful loopback simulator with scripted exchanges, fragmented writes, unrelated feedback, malformed/oversized feedback and disconnect after virtual application. Three integration test methods added; not executed. No production transport changes. Timing faults, causal ambiguity and full vendor reconciliation pending.
+
+E: added delayed, duplicate, silent timeout and stale same-field fixture scenarios. Three additional integration/characterization tests authored, not run. Current transport is expected to accept stale matching feedback; characterization deliberately documents the gap, not an acceptance pass. No production change. Gesture-level interruption remains for F.
