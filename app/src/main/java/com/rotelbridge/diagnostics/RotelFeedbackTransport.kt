@@ -4,6 +4,7 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.io.IOException
+import java.util.concurrent.TimeUnit
 
 internal class RotelFeedbackTransport private constructor(private val endpoint: InetSocketAddress) {
     enum class Operation(val wire: String) {
@@ -17,6 +18,10 @@ internal class RotelFeedbackTransport private constructor(private val endpoint: 
     @Synchronized fun sendOnce(operation: Operation): Outcome {
         return try {
             Socket().use { socket ->
+                val watchdog = deadlineWorker.schedule({
+                    try { socket.close() } catch (_: IOException) {}
+                }, 3500, TimeUnit.MILLISECONDS)
+                try {
                 socket.connect(endpoint, 1000)
                 socket.getOutputStream().apply {
                     write(operation.wire.toByteArray(Charsets.US_ASCII))
@@ -41,6 +46,7 @@ internal class RotelFeedbackTransport private constructor(private val endpoint: 
                     }
                 }
                 Outcome.Uncertain
+                } finally { watchdog.cancel(false) }
             }
         } catch (_: IOException) { Outcome.Uncertain }
     }
@@ -54,6 +60,9 @@ internal class RotelFeedbackTransport private constructor(private val endpoint: 
     }
 
     companion object {
+        private val deadlineWorker = java.util.concurrent.ScheduledThreadPoolExecutor(1) { task ->
+            Thread(task, "rotel-socket-deadline").apply { isDaemon = true }
+        }.apply { removeOnCancelPolicy = true }
         fun privateLan(host: String): RotelFeedbackTransport {
             val parts = host.trim().split(".")
             require(parts.size == 4 && parts.all {
