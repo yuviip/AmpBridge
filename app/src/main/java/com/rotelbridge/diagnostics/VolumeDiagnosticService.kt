@@ -62,8 +62,13 @@ class VolumeDiagnosticService : AccessibilityService() {
         return ok
     }
     private val preferencesChanged = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-        RuntimeAdmissionStore.clear()
-        if (startupReady && SetupKeyCapture.connected) reloadSafely()
+        try {
+            RuntimeAdmissionStore.clear()
+            if (startupReady && SetupKeyCapture.connected) reloadSafely()
+        } catch (e: Exception) {
+            disconnect()
+            ServiceStartupTrace.record(this, "Preference error: " + e.javaClass.simpleName)
+        }
     }
     private fun reloadSafely() {
         try { reloadLockedSession() } catch (e: Exception) {
@@ -99,20 +104,33 @@ class VolumeDiagnosticService : AccessibilityService() {
             val receipt = if (!gate.acquire()) null else try {
                 DurableAcceptance.restore(record, target, AcceptanceObservation(target).read())
             } catch (_: Exception) { null } finally { gate.release() }
-            handler.post {
-                if (token != restoreGeneration || !SetupKeyCapture.connected ||
-                    RuntimePreferences.target(this) != target ||
-                    DurableAcceptanceStore.load(this, target) != record) {
-                    receipt?.revoke()
-                } else if (receipt != null) {
-                    if (!RuntimeAdmissionStore.publish(receipt, target)) receipt.revoke()
-                } else {
-                    overlayHandler?.postDelayed({
-                        if (token == restoreGeneration && SetupKeyCapture.connected)
-                            restoreAcceptance(target, token)
-                    }, 5000L)
+            val posted = handler.post {
+                try {
+                    if (!RestoreCallbackFence.current(token, restoreGeneration,
+                            startupReady && SetupKeyCapture.connected) ||
+                        RuntimePreferences.target(this) != target ||
+                        DurableAcceptanceStore.load(this, target) != record) {
+                        receipt?.revoke()
+                    } else if (receipt != null) {
+                        if (!RuntimeAdmissionStore.publish(receipt, target)) receipt.revoke()
+                    } else {
+                        handler.postDelayed({
+                            if (RestoreCallbackFence.current(token, restoreGeneration,
+                                    startupReady && SetupKeyCapture.connected)) {
+                                try { restoreAcceptance(target, token) } catch (e: Exception) {
+                                    disconnect()
+                                    ServiceStartupTrace.record(this, "Restore retry error: " + e.javaClass.simpleName)
+                                }
+                            }
+                        }, 5000L)
+                    }
+                } catch (e: Exception) {
+                    disconnect()
+                    cleanupStep("restore receipt revoke") { receipt?.revoke() }
+                    ServiceStartupTrace.record(this, "Restore callback error: " + e.javaClass.simpleName)
                 }
             }
+            if (!posted) receipt?.revoke()
         }
     }
     private val screenReceiver = object : android.content.BroadcastReceiver() {
@@ -185,7 +203,7 @@ class VolumeDiagnosticService : AccessibilityService() {
         if (restoreExecutor == null) restoreExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
         ServiceStartupTrace.record(this, "workers created")
         SetupKeyCapture.connected = true
-        RuntimeAdmissionStore.onPublished = { if (SetupKeyCapture.connected) reloadLockedSession() }
+        RuntimeAdmissionStore.onPublished = { if (startupReady && SetupKeyCapture.connected) reloadSafely() }
         unregisterPreferenceListeners()
         for (name in listOf("wizard_diagnostic_result", "diagnostic_settings"))
             getSharedPreferences(name, MODE_PRIVATE).registerOnSharedPreferenceChangeListener(preferencesChanged)
