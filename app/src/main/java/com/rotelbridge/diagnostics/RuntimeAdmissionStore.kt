@@ -7,6 +7,14 @@ internal object RuntimeAdmissionStore {
     @Synchronized fun binding(target: RuntimeTarget): RuntimeBinding? =
         receipt?.let { RuntimeBinding.create(target, it) }
 
+    @Synchronized fun publish(candidate: AcceptanceReceipt, target: RuntimeTarget): Boolean {
+        if (RuntimeIdentity.fromReceipt(target, candidate) == null) return false
+        if (receipt === candidate) return true
+        clear()
+        receipt = candidate
+        return true
+    }
+
     @Synchronized fun clear() {
         receipt?.revoke()
         receipt = null
