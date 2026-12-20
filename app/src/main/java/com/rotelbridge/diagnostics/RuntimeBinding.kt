@@ -13,7 +13,8 @@ internal class RuntimeBinding private constructor(
         fun create(target: RuntimeTarget, receipt: AcceptanceReceipt): RuntimeBinding? {
             val identity = RuntimeIdentity.fromReceipt(target, receipt) ?: return null
             val driver = RotelDriver(target.host, runtimeIdentity = identity,
-                runtimeGate = DiagnosticProbeGate.shared, maySend = { command ->
+                runtimeGate = DiagnosticProbeGate.shared,
+                readField = { field -> RotelStatusProbe.readField(target.host, field) }, maySend = { command ->
                     val evidence = receipt.evidence(target)
                     evidence.ownerApproved && evidence.endpointVerified &&
                         when (command) {

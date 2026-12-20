@@ -19,6 +19,10 @@ internal object RotelStatusProbe {
         return InetSocketAddress(address, 9590)
     }
     fun read(host: String): Status = readAddress(privateEndpoint(host))
+    fun readField(host: String, field: Field): String? = readFieldAddress(privateEndpoint(host), field)
+    internal fun readFieldAddress(endpoint: InetSocketAddress, field: Field): String? =
+        try { query(endpoint, field) } catch (_: java.io.IOException) { null }
+
     internal fun readAddress(endpoint: InetSocketAddress): Status {
         val values = Field.entries.associateWith { field ->
             try { query(endpoint, field) } catch (_: java.io.IOException) { null }

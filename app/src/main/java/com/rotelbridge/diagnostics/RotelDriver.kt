@@ -8,7 +8,8 @@ internal class RotelDriver(
         RotelFeedbackTransport.privateLan(host)::sendOnce,
     private val runtimeIdentity: EndpointRecoveryAdmission.Identity? = null,
     private val runtimeGate: DiagnosticProbeGate? = null,
-    private val maySend: (AmplifierCommand) -> Boolean = { true }
+    private val maySend: (AmplifierCommand) -> Boolean = { true },
+    private val readField: ((RotelStatusProbe.Field) -> String?)? = null
 ) : AmplifierDriver {
     override val descriptor = DeviceDescriptor(
         "rotel-rc1590mkii", "Rotel RC-1590MKII", host.trim(),
@@ -47,7 +48,16 @@ internal class RotelDriver(
         // A matching unsolicited frame is not a command acknowledgement. Require independent readback.
         if (command in setOf(AmplifierCommand.VOLUME_UP, AmplifierCommand.VOLUME_DOWN, AmplifierCommand.TOGGLE_MUTE)) {
             if (Thread.currentThread().isInterrupted || !maySend(command)) return AmplifierOutcome.Uncertain
-            val current = readStatus()
+            val field = if (command == AmplifierCommand.TOGGLE_MUTE) RotelStatusProbe.Field.MUTE else RotelStatusProbe.Field.VOLUME
+            val reader = readField
+            val current = if (reader == null) readStatus() else {
+                val value = reader(field)
+                when (field) {
+                    RotelStatusProbe.Field.VOLUME -> AmplifierStatus(volume = value?.toIntOrNull()?.takeIf { descriptor.volumeScale!!.contains(it) })
+                    RotelStatusProbe.Field.MUTE -> AmplifierStatus(muted = when (value) { "on" -> true; "off" -> false; else -> null })
+                    RotelStatusProbe.Field.POWER -> AmplifierStatus()
+                }
+            }
             if (!RotelReadbackAgreement.matches(status, current)) return AmplifierOutcome.Uncertain
             if (Thread.currentThread().isInterrupted || !maySend(command)) return AmplifierOutcome.Uncertain
         }
