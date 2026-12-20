@@ -21,6 +21,7 @@ class SetupActivity : Activity() {
         }
     }
     private val acceptanceUi = AcceptanceUiState()
+    private val physicalAcceptanceEnabled = false
     private var rehearsal = false
     private var rehearsalExpected: VolumeCommand? = null
     private var rehearsalConfirm: Button? = null
@@ -35,10 +36,17 @@ class SetupActivity : Activity() {
         rehearsalConfirm = null
     }
 
-    private fun rehearse(command: VolumeCommand) {
+    private fun rehearse(command: VolumeCommand, ceiling: Int? = null) {
         if (!rehearsal) {
             val target = RuntimeTarget("192.168.1.10", "RC-1590MKII", "00:11:22:33:44:55")
-            rehearsalWorker = AcceptanceRehearsal.create(target) { action -> connectionHandler.post { action() } }
+            val post: (() -> Unit) -> Unit = { action -> connectionHandler.post { action() }; Unit }
+            if (physicalAcceptanceEnabled && ceiling != null) {
+                val candidate = wizard.target ?: return
+                val actual = RuntimeTarget.parse(candidate.host, candidate.evidence.model, candidate.evidence.mac) ?: return
+                rehearsalWorker = PhysicalAcceptanceFactory.create(actual, true, ceiling, post) ?: return
+            } else {
+                rehearsalWorker = AcceptanceRehearsal.create(target, post)
+            }
         }
         rehearsal = true
         rehearsalExpected = command
@@ -157,8 +165,8 @@ class SetupActivity : Activity() {
         content.addView(TextView(this).apply { setText(R.string.acceptance_consent_locked) })
         // Deliberately no physical factory call or persisted consent in this build.
         val proceed = button(R.string.wizard_continue) {
-            if (AcceptanceConsent.ceiling(confirmed.isChecked, ceiling.text.toString()) != null &&
-                accessibilityEnabled() && SetupKeyCapture.connected) rehearse(VolumeCommand.UP)
+            val limit = AcceptanceConsent.ceiling(confirmed.isChecked, ceiling.text.toString())
+            if (limit != null && accessibilityEnabled() && SetupKeyCapture.connected) rehearse(VolumeCommand.UP, limit)
             else keyScreen()
         }.apply { isEnabled = false }
         fun refresh() {
