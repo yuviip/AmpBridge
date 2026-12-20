@@ -16,6 +16,7 @@ internal class VolumeOverlayView(private val service: AccessibilityService) : Au
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
     private var root: LinearLayout? = null
     private var closed = false
+    private var animationGeneration = 0L
     private val dismiss = Runnable { hideAnimated() }
     private fun dp(n: Int) = (n * service.resources.displayMetrics.density).toInt()
 
@@ -52,7 +53,8 @@ internal class VolumeOverlayView(private val service: AccessibilityService) : Au
             frame.volume != null -> service.getString(R.string.osd_volume, frame.volume)
             else -> service.getString(R.string.osd_unmuted)
         }
-        panel.animate().cancel()
+        animationGeneration++
+        panel.animate().withEndAction(null).cancel()
         if (existing == null) {
             val params = WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
@@ -71,15 +73,17 @@ internal class VolumeOverlayView(private val service: AccessibilityService) : Au
 
     private fun hideAnimated() {
         val panel = root ?: return
+        val token = ++animationGeneration
         panel.animate().alpha(0f).translationY(dp(20).toFloat()).setDuration(180)
-            .withEndAction { if (root === panel) clear() }.start()
+            .withEndAction { if (root === panel && token == animationGeneration) clear() }.start()
     }
 
     fun clear() {
         handler.removeCallbacks(dismiss)
         val panel = root ?: return
         root = null
-        panel.animate().cancel()
+        animationGeneration++
+        panel.animate().withEndAction(null).cancel()
         try { wm.removeViewImmediate(panel) } catch (_: RuntimeException) { }
     }
 
