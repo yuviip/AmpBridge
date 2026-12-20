@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wizard_welcome">Set up AmpBridge</string>
+    <string name="wizard_discovery">Find your amplifier</string>
+    <string name="wizard_selection">Choose your amplifier</string>
+    <string name="wizard_manual">Enter address manually</string>
+    <string name="wizard_volume_up">Press Volume +</string>
+    <string name="wizard_volume_down">Press Volume −</string>
+    <string name="wizard_mute">Press Mute</string>
+    <string name="wizard_power">Optional power setup</string>
+    <string name="wizard_complete">Diagnostic setup complete</string>
+    <string name="wizard_locked">Control remains disabled until verified.</string>
+    <string name="wizard_continue">Continue</string>
+    <string name="wizard_skip">Skip</string>
+    <string name="wizard_cancel">Cancel</string>
+</resources>
