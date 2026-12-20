@@ -10,8 +10,12 @@ object RotelProbe {
         require(parts.size == 4 && parts.all { it.matches(Regex("[0-9]{1,3}")) && it.toInt() in 0..255 }) { "Enter an IPv4 address" }
         val address = InetAddress.getByAddress(parts.map { it.toInt().toByte() }.toByteArray())
         require(address.isSiteLocalAddress) { "Use a private LAN IPv4 address" }
+        return queryAddress(InetSocketAddress(address, 9590))
+    }
+
+    internal fun queryAddress(endpoint: InetSocketAddress): String {
         Socket().use { socket ->
-            socket.connect(InetSocketAddress(address, 9590), 2000)
+            socket.connect(endpoint, 2000)
             socket.soTimeout = 1000
             socket.getOutputStream().apply { write("volume?".toByteArray(Charsets.US_ASCII)); flush() }
             val input = socket.getInputStream()
