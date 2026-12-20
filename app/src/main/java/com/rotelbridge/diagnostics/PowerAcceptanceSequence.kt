@@ -8,9 +8,9 @@ internal class PowerAcceptanceSequence(private val target: RuntimeTarget) {
     private var standbySignal = false
     private var standbyFeedback = false
 
-    @Synchronized fun approve(confirmed: Boolean): Boolean {
+    @Synchronized fun approve(confirmed: Boolean, wakeOnly: Boolean = false): Boolean {
         if (step != Step.CONSENT) return false
-        step = if (confirmed) Step.STANDBY else Step.CANCELLED
+        step = if (!confirmed) Step.CANCELLED else if (wakeOnly) Step.WAKE else Step.STANDBY
         return confirmed
     }
 
@@ -38,7 +38,7 @@ internal class PowerAcceptanceSequence(private val target: RuntimeTarget) {
         }
         step = Step.COMPLETE
         return PowerAcceptance(target, true, actualTvWake, standbySignal,
-            networkWakeConfirmed, standbyFeedback, true)
+            networkWakeConfirmed, standbyFeedback, standbySignal && standbyFeedback)
     }
 
     @Synchronized fun cancel() {
