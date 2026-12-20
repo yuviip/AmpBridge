@@ -1,0 +1,1 @@
+<resources><string name="physical_test_warning">Controlled physical test: each confirmed step sends one command to the selected amplifier. Keep the volume low.</string></resources>
