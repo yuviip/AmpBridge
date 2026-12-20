@@ -116,6 +116,29 @@ class SetupActivity : Activity() {
         button(R.string.wizard_cancel) { welcome() }.requestFocus()
     }
 
+    private fun consentScreen() {
+        invalidateSearch()
+        screen(R.string.acceptance_consent)
+        val confirmed = CheckBox(this).apply {
+            setText(R.string.acceptance_low_volume)
+            isFocusable = true
+        }
+        content.addView(confirmed)
+        val ceiling = EditText(this).apply {
+            setHint(R.string.acceptance_ceiling)
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            setSingleLine(true)
+        }
+        content.addView(ceiling)
+        content.addView(TextView(this).apply { setText(R.string.acceptance_consent_locked) })
+        // Deliberately no physical factory call or persisted consent in this build.
+        button(R.string.wizard_continue) {
+            if (accessibilityEnabled() && SetupKeyCapture.connected) rehearse(VolumeCommand.UP)
+            else keyScreen()
+        }
+        button(R.string.wizard_cancel) { keyScreen() }.requestFocus()
+    }
+
     private fun prepareAcceptance() {
         val candidate = wizard.target ?: return
         val target = RuntimeTarget.parse(candidate.host, candidate.evidence.model, candidate.evidence.mac) ?: return
@@ -136,7 +159,7 @@ class SetupActivity : Activity() {
             runOnUiThread {
                 if (!isDestroyed && !isFinishing && generation == token) {
                     status.setText(if (ready) R.string.acceptance_ready else R.string.acceptance_failed)
-                    button(R.string.wizard_continue) { if (ready && accessibilityEnabled() && SetupKeyCapture.connected) rehearse(VolumeCommand.UP) else keyScreen() }.requestFocus()
+                    button(R.string.wizard_continue) { if (ready && accessibilityEnabled() && SetupKeyCapture.connected) consentScreen() else keyScreen() }.requestFocus()
                 }
             }
         }.start()
