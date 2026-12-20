@@ -10,6 +10,8 @@ internal class AmplifierSession(private val driver: AmplifierDriver) : AutoClose
     fun key(command: VolumeCommand, down: Boolean, repeat: Int, nowMs: Long) = core.key(command,down,repeat,nowMs)
     fun power(state: TvPowerState) = core.power(state)
     fun disable() = core.disable()
+    fun idleActive() = core.idleActive()
+    fun connectionLost() = core.connectionLost()
     fun nextRecoveryProbe(nowMs: Long) = core.nextRecoveryProbe(nowMs)
     fun completeRecoveryProbe(token: Long, observation: EndpointRecoveryAdmission.Observation, nowMs: Long) =
         core.completeRecoveryProbe(token, { requested -> EndpointRecoveryAdmission.permits(driver.descriptor.identity, observation, requested) }, nowMs)
