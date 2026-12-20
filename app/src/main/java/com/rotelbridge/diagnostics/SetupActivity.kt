@@ -132,10 +132,20 @@ class SetupActivity : Activity() {
         content.addView(ceiling)
         content.addView(TextView(this).apply { setText(R.string.acceptance_consent_locked) })
         // Deliberately no physical factory call or persisted consent in this build.
-        button(R.string.wizard_continue) {
-            if (accessibilityEnabled() && SetupKeyCapture.connected) rehearse(VolumeCommand.UP)
+        val proceed = button(R.string.wizard_continue) {
+            if (AcceptanceConsent.ceiling(confirmed.isChecked, ceiling.text.toString()) != null &&
+                accessibilityEnabled() && SetupKeyCapture.connected) rehearse(VolumeCommand.UP)
             else keyScreen()
+        }.apply { isEnabled = false }
+        fun refresh() {
+            proceed.isEnabled = AcceptanceConsent.ceiling(confirmed.isChecked, ceiling.text.toString()) != null
         }
+        confirmed.setOnCheckedChangeListener { _, _ -> refresh() }
+        ceiling.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = refresh()
+            override fun afterTextChanged(s: android.text.Editable?) = Unit
+        })
         button(R.string.wizard_cancel) { keyScreen() }.requestFocus()
     }
 
