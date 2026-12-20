@@ -32,12 +32,15 @@ internal class AmplifierServiceRuntime : AutoCloseable {
     data class RecoveryTicket(val generation: Long, val token: Long)
 
     @Synchronized fun nextRecovery(nowMs: Long): RecoveryTicket? =
-        session?.nextRecoveryProbe(nowMs)?.let { RecoveryTicket(generation, it) }
+        if (closed || gestures.isNotEmpty()) null
+        else session?.nextRecoveryProbe(nowMs)?.let { RecoveryTicket(generation, it) }
 
     @Synchronized fun completeRecovery(ticket: RecoveryTicket,
         observation: EndpointRecoveryAdmission.Observation, nowMs: Long): Boolean {
         if (closed || ticket.generation != generation) return false
-        return session?.completeRecoveryProbe(ticket.token, observation, nowMs) ?: false
+        val safeObservation = if (gestures.isEmpty()) observation
+            else EndpointRecoveryAdmission.Observation(null, false, false)
+        return session?.completeRecoveryProbe(ticket.token, safeObservation, nowMs) ?: false
     }
 
     @Synchronized fun replace(driver: AmplifierDriver, request: ControlSettings, evidence: AdmissionEvidence) {

@@ -71,4 +71,30 @@ class AmplifierServiceRuntimeTest {
         assertNull(RuntimeTarget.parse("192.168.1.10", "RC-1590", "001122334455"))
         assertNull(RuntimeTarget.parse("192.168.1.10", "RC-1590MKII", "FFFFFFFFFFFF"))
     }
+    @Test fun recoveryWaitsForGestureReleaseAfterUncertainWrite() {
+        val sent = java.util.concurrent.CountDownLatch(1)
+        val driver = object : AmplifierDriver {
+            override val descriptor = DeviceDescriptor("fixture", "Fixture", "192.168.1.10",
+                setOf(AmplifierCommand.VOLUME_UP, AmplifierCommand.VOLUME_DOWN), VolumeScale(0, 96, "step"))
+            override fun readStatus() = AmplifierStatus()
+            override fun sendOnce(command: AmplifierCommand): AmplifierOutcome {
+                sent.countDown()
+                return AmplifierOutcome.Uncertain
+            }
+        }
+        AmplifierServiceRuntime().use { runtime ->
+            runtime.replace(driver, ControlSettings(volume = true),
+                AdmissionEvidence(ownerApproved = true, endpointVerified = true, volumeKeysVerified = true))
+            assertTrue(runtime.key(VolumeCommand.UP, true, 0, 1000))
+            assertTrue(sent.await(2, java.util.concurrent.TimeUnit.SECONDS))
+            val deadline = System.nanoTime() + 2_000_000_000L
+            while (runtime.status().phase == ControlPhase.ACTIVE && System.nanoTime() < deadline) Thread.yield()
+            assertEquals(ControlPhase.UNAVAILABLE, runtime.status().phase)
+            assertNull(runtime.nextRecovery(2000))
+            assertTrue(runtime.key(VolumeCommand.UP, true, 1, 2100))
+            assertNull(runtime.nextRecovery(2200))
+            assertTrue(runtime.key(VolumeCommand.UP, false, 0, 2300))
+            assertNotNull(runtime.nextRecovery(2400))
+        }
+    }
 }
