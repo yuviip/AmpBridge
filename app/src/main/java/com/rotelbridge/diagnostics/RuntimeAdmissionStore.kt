@@ -2,6 +2,8 @@ package com.rotelbridge.diagnostics
 
 /** Process-local composition only. No physical publisher is enabled yet. */
 internal object RuntimeAdmissionStore {
+    // Publication and listener registration are main-thread lifecycle operations.
+    var onPublished: (() -> Unit)? = null
     private var receipt: AcceptanceReceipt? = null
 
     @Synchronized fun binding(target: RuntimeTarget): RuntimeBinding? =
@@ -12,6 +14,7 @@ internal object RuntimeAdmissionStore {
         if (receipt === candidate) return true
         clear()
         receipt = candidate
+        onPublished?.invoke()
         return true
     }
 
