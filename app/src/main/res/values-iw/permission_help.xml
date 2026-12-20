@@ -1,0 +1,9 @@
+<resources>
+    <string name="permission_help_not_registered">פתחו את פרטי האפליקציה לבדיקת ההתקנה. אם השירות עדיין חסר, אספו נתוני אבחון.</string>
+    <string name="permission_help_disabled">פתחו את הגדרות הנגישות והפעילו את Rotel volume diagnostics. חזרו לכאן לבדיקה. אם המערכת מסרבת, בדקו את פרטי האפליקציה.</string>
+    <string name="permission_help_waiting">המתינו מעט לחיבור. אם השירות אינו מתחבר, אספו נתוני אבחון או נסו את בדיקת החיבור הבסיסית.</string>
+    <string name="permission_help_connected">השירות מחובר. ניתן להמשיך למיפוי הכפתורים, ללא הענקת הרשאת שליטה במגבר.</string>
+    <string name="permission_help_unknown">נסו לבדוק שוב או פתחו את מסך האבחון. אין לשנות את הגדרות האבטחה של המכשיר.</string>
+    <string name="permission_probe_help">בדיקת חיבור נגישות</string>
+    <string name="permission_probe_instructions">מצב שירות הבדיקה: %1$s\n\nבהגדרות הנגישות כבו תחילה את Rotel volume diagnostics. הפעילו רק את AmpBridge binding test, חזרו לכאן ופתחו שוב את הבדיקה. הבדיקה אינה שולחת פקודות למגבר. כבו את שירות הבדיקה לפני הפעלת השירות הראשי מחדש. הצלחה אינה מוכיחה שמיפוי הכפתורים עובד.</string>
+</resources>

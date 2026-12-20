@@ -334,7 +334,7 @@ class SetupActivity : Activity() {
         screen(R.string.wizard_permission)
         content.addView(TextView(this).apply { setText(AccessibilityPermissionSnapshot.label(state)); textSize = 20f })
         content.addView(TextView(this).apply { setText(R.string.wizard_permission_detail) })
-        content.addView(TextView(this).apply { setText(R.string.device_accessibility_hint) })
+        content.addView(TextView(this).apply { setText(AccessibilityPermissionSnapshot.guidance(state)) })
         if (state == AccessibilityPermissionState.CONNECTED) {
             button(R.string.wizard_continue) {
                 if (AccessibilityPermissionSnapshot.read(this) == AccessibilityPermissionState.CONNECTED && wizard.select(candidate, true)) {
@@ -347,10 +347,27 @@ class SetupActivity : Activity() {
                 DeviceSettingsNavigation.accessibility(this)
             }.requestFocus()
         }
-        button(R.string.device_app_details) { DeviceSettingsNavigation.appDetails(this) }
+        if (state != AccessibilityPermissionState.CONNECTED) {
+            button(R.string.device_app_details) { DeviceSettingsNavigation.appDetails(this) }
+            button(R.string.permission_probe_help) { showBindingProbeHelp() }
+        }
         button(R.string.wizard_retry) { permissionScreen() }
         button(R.string.wizard_cancel) { pendingCandidate = null; selection(emptyList(), true) }
     }
+    private fun showBindingProbeHelp() {
+        val probe = AccessibilityPermissionSnapshot.readProbe(this)
+        android.app.AlertDialog.Builder(this)
+            .setTitle(R.string.permission_probe_help)
+            .setMessage(getString(R.string.permission_probe_instructions,
+                getString(AccessibilityPermissionSnapshot.label(probe))))
+            .setPositiveButton(R.string.wizard_open_settings) { _, _ -> DeviceSettingsNavigation.accessibility(this) }
+            .setNeutralButton(R.string.product_diagnostics) { _, _ ->
+                startActivity(android.content.Intent(this, DiagnosticsActivity::class.java))
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
     override fun onResume() {
         super.onResume()
         SetupKeyCapture.attach(capture)

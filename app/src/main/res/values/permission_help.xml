@@ -1,0 +1,9 @@
+<resources>
+    <string name="permission_help_not_registered">Open app details to check the installation. If the service is still missing, collect diagnostics.</string>
+    <string name="permission_help_disabled">Open Accessibility and enable Rotel volume diagnostics. Return here to check. If the system refuses, inspect app details.</string>
+    <string name="permission_help_waiting">Wait briefly for the connection. If it does not connect, collect diagnostics or try the binding-only test.</string>
+    <string name="permission_help_connected">The service is connected. Continue to key mapping; this does not authorize amplifier control.</string>
+    <string name="permission_help_unknown">Retry the check or open diagnostics. Do not change device security settings.</string>
+    <string name="permission_probe_help">Test accessibility connection</string>
+    <string name="permission_probe_instructions">Test service status: %1$s\n\nIn Accessibility, disable Rotel volume diagnostics first. Enable AmpBridge binding test only, then return and reopen this test to check its status. This test sends no amplifier commands. Disable the test service before enabling the main service again. A successful test does not prove key capture works.</string>
+</resources>
