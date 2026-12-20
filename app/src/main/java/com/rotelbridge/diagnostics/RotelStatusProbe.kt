@@ -1,0 +1,56 @@
+package com.rotelbridge.diagnostics
+
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.Socket
+
+internal object RotelStatusProbe {
+    enum class Field(val query: String) {
+        POWER("power?"), VOLUME("volume?"), MUTE("mute?")
+    }
+    data class Status(val power: String?, val volume: String?, val mute: String?) {
+        val responding: Boolean get() = power != null || volume != null || mute != null
+    }
+    fun read(host: String): Status {
+        val parts = host.trim().split(".")
+        require(parts.size == 4 && parts.all { it.matches(Regex("[0-9]{1,3}")) && it.toInt() in 0..255 })
+        val address = InetAddress.getByAddress(parts.map { it.toInt().toByte() }.toByteArray())
+        require(address.isSiteLocalAddress) { "Private LAN IPv4 required" }
+        return readAddress(InetSocketAddress(address, 9590))
+    }
+    internal fun readAddress(endpoint: InetSocketAddress): Status {
+        val values = Field.entries.associateWith { field ->
+            try { query(endpoint, field) } catch (_: java.io.IOException) { null }
+        }
+        return Status(values[Field.POWER], values[Field.VOLUME], values[Field.MUTE])
+    }
+    internal fun parse(field: Field, frame: String): String? = when (field) {
+        Field.POWER -> frame.takeIf { it == "power=on" || it == "power=standby" }
+        Field.MUTE -> frame.takeIf { it == "mute=on" || it == "mute=off" }
+        Field.VOLUME -> frame.takeIf { it.matches(Regex("volume=[0-9]{2}")) && it.substringAfter('=').toInt() in 0..96 }
+    }?.substringAfter('=')
+    private fun query(endpoint: InetSocketAddress, field: Field): String? {
+        Socket().use { socket ->
+            socket.connect(endpoint, 1000)
+            socket.getOutputStream().apply { write(field.query.toByteArray(Charsets.US_ASCII)); flush() }
+            val input = socket.getInputStream()
+            val deadline = System.nanoTime() + 1_500_000_000L
+            val frame = StringBuilder()
+            repeat(4096) {
+                val remaining = deadline - System.nanoTime()
+                if (remaining <= 0) return null
+                socket.soTimeout = ((remaining + 999999) / 1000000).toInt().coerceAtLeast(1)
+                val b = input.read()
+                if (b < 0) return null
+                if (b == 36) {
+                    parse(field, frame.toString())?.let { return it }
+                    frame.clear()
+                } else {
+                    if (frame.length >= 512) return null
+                    frame.append(b.toChar())
+                }
+            }
+            return null
+        }
+    }
+}
