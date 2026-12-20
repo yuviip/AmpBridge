@@ -17,4 +17,8 @@
     <string name="wizard_checking">Checking connection…</string>
     <string name="wizard_verified_readonly">Read-only verification succeeded. Control remains disabled.</string>
     <string name="wizard_verify_failed">Verification failed or another check is running. Try again.</string>
+    <string name="wizard_permission">Remote access permission</string>
+    <string name="wizard_permission_detail">Enable the AmpBridge diagnostic accessibility service in Android settings. This does not enable amplifier control.</string>
+    <string name="wizard_open_settings">Open accessibility settings</string>
+    <string name="wizard_capture_pending">Remote key capture is not connected yet.</string>
 </resources>
