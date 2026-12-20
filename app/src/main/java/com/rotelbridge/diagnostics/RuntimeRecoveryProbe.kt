@@ -14,6 +14,7 @@ internal class RuntimeRecoveryProbe(
             return EndpointRecoveryAdmission.Observation(null, false, false)
         // Until the protocol and physical identity gate pass, no trusted identity is emitted.
         return EndpointRecoveryAdmission.Observation(null,
-            candidate.status.volume != null, candidate.status.mute != null)
+            candidate.status.volume?.toIntOrNull()?.let { it in 0..96 } == true,
+            candidate.status.mute in setOf("on", "off"))
     }
 }
