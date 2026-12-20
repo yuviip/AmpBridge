@@ -1,0 +1,7 @@
+<resources>
+    <string name="update_check">בדיקת עדכונים</string>
+    <string name="update_not_configured">שרת העדכונים טרם הוגדר</string>
+    <string name="update_current">הגרסה מעודכנת</string>
+    <string name="update_available">קיים עדכון זמין</string>
+    <string name="update_failed">בדיקת העדכונים נכשלה</string>
+</resources>
