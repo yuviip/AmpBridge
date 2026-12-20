@@ -1,3 +1,3 @@
 # Progress
 
-A in progress: baseline and initial audit committed; full audit pending. B started: explicit startup readiness fence for key callbacks; clear publication callback and unregister listeners/receiver on startup exception; redact exception message from persistent trace. Not compiled or tested yet. Staged construction and teardown regression coverage pending. C–J pending. No physical evidence or new CI. Latest release unchanged; signer unverified.
+A in progress: baseline and initial audit committed; full audit pending. B in progress: readiness fence, startup failure cleanup, runtime/handler/executor construction moved to service connection, resource closure on unbind/destroy/startup failure, captured handler for stale restore receipt revocation. Static source check only; compilation and lifecycle regression tests pending. Minimal diagnostic service pending. C–J pending. No new CI or physical evidence; release unchanged.

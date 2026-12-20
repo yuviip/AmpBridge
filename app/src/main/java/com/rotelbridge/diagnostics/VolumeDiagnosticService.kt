@@ -9,11 +9,11 @@ class VolumeDiagnosticService : AccessibilityService() {
     private var registered = false
     private var startupReady = false
     private var restoreGeneration = 0L
-    private val restoreExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private var restoreExecutor: java.util.concurrent.ExecutorService? = null
     private var restoreTask: java.util.concurrent.Future<*>? = null
-    private val runtime = AmplifierServiceRuntime()
+    private var runtime: AmplifierServiceRuntime? = null
     private var recoveryRunner: AmplifierRecoveryRunner? = null
-    private val overlayHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var overlayHandler: android.os.Handler? = null
     private var overlay: VolumeOverlayView? = null
     private var overlayScale: VolumeScale? = null
     private var reconnectToast: android.widget.Toast? = null
@@ -29,39 +29,41 @@ class VolumeDiagnosticService : AccessibilityService() {
     private val overlayTick = object : Runnable {
         override fun run() {
             if (!SetupKeyCapture.connected || overlay == null) return
-            feedback.update(runtime.status(), overlayScale, android.os.SystemClock.elapsedRealtime())
-            overlayHandler.postDelayed(this, 100L)
+            val active = runtime ?: return
+            feedback.update(active.status(), overlayScale, android.os.SystemClock.elapsedRealtime())
+            overlayHandler?.postDelayed(this, 100L)
         }
     }
     private fun resetSession() {
         restoreGeneration++
         restoreTask?.cancel(true)
         restoreTask = null
-        overlayHandler.removeCallbacks(overlayTick)
+        overlayHandler?.removeCallbacks(overlayTick)
         feedback.reset()
         overlay?.close()
         overlay = null
         overlayScale = null
         recoveryRunner?.close()
         recoveryRunner = null
-        runtime.reset()
+        runtime?.reset()
     }
     private val preferencesChanged = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
         RuntimeAdmissionStore.clear()
         if (SetupKeyCapture.connected) reloadLockedSession()
     }
     private fun reloadLockedSession() {
+        val active = runtime ?: return
         resetSession()
         val target = RuntimePreferences.target(this) ?: return
         val binding = RuntimeAdmissionStore.binding(target)
         if (binding == null) restoreAcceptance(target, restoreGeneration)
         val driver = binding?.driver ?: RotelDriver(target.host)
-        runtime.replace(driver, RuntimePreferences.requested(this), binding?.evidence() ?: AdmissionEvidence())
+        active.replace(driver, RuntimePreferences.requested(this), binding?.evidence() ?: AdmissionEvidence())
         overlayScale = driver.descriptor.volumeScale
         overlay = VolumeOverlayView(this)
-        overlayHandler.post(overlayTick)
+        overlayHandler?.post(overlayTick)
         if (binding != null) {
-            recoveryRunner = AmplifierRecoveryRunner(runtime, { binding.observe() },
+            recoveryRunner = AmplifierRecoveryRunner(active, { binding.observe() },
                 android.os.SystemClock::elapsedRealtime)
         }
     }
@@ -69,13 +71,15 @@ class VolumeDiagnosticService : AccessibilityService() {
         val record = DurableAcceptanceStore.load(this, target) ?: return
         val request = RuntimePreferences.requested(this)
         if (!request.volume && !request.mute) return
-        restoreTask = restoreExecutor.submit {
+        val executor = restoreExecutor ?: return
+        val handler = overlayHandler ?: return
+        restoreTask = executor.submit {
             if (Thread.currentThread().isInterrupted) return@submit
             val gate = DiagnosticProbeGate.shared
             val receipt = if (!gate.acquire()) null else try {
                 DurableAcceptance.restore(record, target, AcceptanceObservation(target).read())
             } catch (_: Exception) { null } finally { gate.release() }
-            overlayHandler.post {
+            handler.post {
                 if (token != restoreGeneration || !SetupKeyCapture.connected ||
                     RuntimePreferences.target(this) != target ||
                     DurableAcceptanceStore.load(this, target) != record) {
@@ -83,7 +87,7 @@ class VolumeDiagnosticService : AccessibilityService() {
                 } else if (receipt != null) {
                     if (!RuntimeAdmissionStore.publish(receipt, target)) receipt.revoke()
                 } else {
-                    overlayHandler.postDelayed({
+                    overlayHandler?.postDelayed({
                         if (token == restoreGeneration && SetupKeyCapture.connected)
                             restoreAcceptance(target, token)
                     }, 5000L)
@@ -125,9 +129,16 @@ class VolumeDiagnosticService : AccessibilityService() {
         SetupKeyCapture.connected = false
         RuntimeAdmissionStore.clear()
         resetSession()
-        restoreExecutor.shutdownNow()
-        runtime.close()
+        closeResources()
         super.onDestroy()
+    }
+
+    private fun closeResources() {
+        restoreExecutor?.shutdownNow()
+        restoreExecutor = null
+        runtime?.close()
+        runtime = null
+        overlayHandler = null
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
@@ -144,6 +155,11 @@ class VolumeDiagnosticService : AccessibilityService() {
         SetupKeyCapture.connected = false
         resetSession()
         unregisterPreferenceListeners()
+        if (registered) {
+            unregisterReceiver(screenReceiver)
+            registered = false
+        }
+        closeResources()
         return super.onUnbind(intent)
     }
     override fun onServiceConnected() {
@@ -151,6 +167,11 @@ class VolumeDiagnosticService : AccessibilityService() {
         ServiceStartupTrace.record(this, "onServiceConnected entry")
         super.onServiceConnected()
         try {
+        if (runtime == null) runtime = AmplifierServiceRuntime()
+        ServiceStartupTrace.record(this, "runtime created")
+        if (overlayHandler == null) overlayHandler = android.os.Handler(android.os.Looper.getMainLooper())
+        if (restoreExecutor == null) restoreExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
+        ServiceStartupTrace.record(this, "workers created")
         SetupKeyCapture.connected = true
         RuntimeAdmissionStore.onPublished = { if (SetupKeyCapture.connected) reloadLockedSession() }
         unregisterPreferenceListeners()
@@ -186,6 +207,7 @@ class VolumeDiagnosticService : AccessibilityService() {
             SetupKeyCapture.connected = false
             RuntimeAdmissionStore.clear()
             resetSession()
+            closeResources()
             Log.e("RotelDiag", "Service startup failed", e)
         }
     }
@@ -203,7 +225,7 @@ class VolumeDiagnosticService : AccessibilityService() {
         }
         SetupKeyCapture.publish(command, event.keyCode == KeyEvent.KEYCODE_POWER || event.keyCode == KeyEvent.KEYCODE_TV_POWER, event.action == KeyEvent.ACTION_DOWN, event.repeatCount)
         if (command != null && (event.action == KeyEvent.ACTION_DOWN || event.action == KeyEvent.ACTION_UP)) {
-            return runtime.key(command, event.action == KeyEvent.ACTION_DOWN, event.repeatCount, android.os.SystemClock.elapsedRealtime())
+            return runtime?.key(command, event.action == KeyEvent.ACTION_DOWN, event.repeatCount, android.os.SystemClock.elapsedRealtime()) ?: false
         }
         return false
     }
