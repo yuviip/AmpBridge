@@ -6,6 +6,9 @@ internal object RuntimeAdmissionStore {
     var onPublished: (() -> Unit)? = null
     private var receipt: AcceptanceReceipt? = null
 
+    @Synchronized fun currentEvidence(target: RuntimeTarget): AdmissionEvidence =
+        receipt?.takeIf { it.target == target }?.evidence(target) ?: AdmissionEvidence()
+
     @Synchronized fun binding(target: RuntimeTarget): RuntimeBinding? =
         receipt?.let { RuntimeBinding.create(target, it) }
 
