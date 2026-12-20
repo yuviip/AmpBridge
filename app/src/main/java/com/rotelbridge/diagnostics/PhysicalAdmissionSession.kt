@@ -12,7 +12,8 @@ internal class PhysicalAdmissionSession(private val target: RuntimeTarget) {
     private var closed = false
 
     @Synchronized fun approve(lowVolumeConfirmed: Boolean): Boolean {
-        if (closed || !lowVolumeConfirmed) return false
+        if (closed) return false
+        if (!lowVolumeConfirmed) { revoke(); return false }
         approved = true
         return true
     }
@@ -41,7 +42,8 @@ internal class PhysicalAdmissionSession(private val target: RuntimeTarget) {
     }
 
     @Synchronized fun evidence(current: RuntimeTarget?): AdmissionEvidence {
-        if (closed || current != target) return AdmissionEvidence()
+        if (current != target) revoke()
+        if (closed) return AdmissionEvidence()
         return AdmissionEvidence(ownerApproved = approved, endpointVerified = endpoint,
             volumeKeysVerified = up && down, muteKeyVerified = mute)
     }
