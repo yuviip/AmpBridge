@@ -12,6 +12,16 @@ android {
         versionCode = 1
         versionName = "0.1.0"
     }
+    buildFeatures { buildConfig = true }
+    buildTypes {
+        debug {
+            val physical = providers.gradleProperty("ampbridgePhysicalAcceptance").orNull == "true"
+            buildConfigField("boolean", "PHYSICAL_ACCEPTANCE", physical.toString())
+        }
+        release {
+            buildConfigField("boolean", "PHYSICAL_ACCEPTANCE", "false")
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
