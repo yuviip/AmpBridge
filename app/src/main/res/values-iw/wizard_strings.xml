@@ -13,4 +13,5 @@
     <string name="wizard_continue">המשך</string>
     <string name="wizard_skip">דילוג</string>
     <string name="wizard_cancel">ביטול</string>
+    <string name="wizard_partial">החיפוש חלקי. ניתן להזין כתובת ידנית.</string>
 </resources>
