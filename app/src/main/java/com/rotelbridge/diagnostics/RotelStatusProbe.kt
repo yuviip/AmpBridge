@@ -11,13 +11,14 @@ internal object RotelStatusProbe {
     data class Status(val power: String?, val volume: String?, val mute: String?) {
         val responding: Boolean get() = power != null || volume != null || mute != null
     }
-    fun read(host: String): Status {
+    internal fun privateEndpoint(host: String): InetSocketAddress {
         val parts = host.trim().split(".")
         require(parts.size == 4 && parts.all { it.matches(Regex("[0-9]{1,3}")) && it.toInt() in 0..255 })
         val address = InetAddress.getByAddress(parts.map { it.toInt().toByte() }.toByteArray())
         require(address.isSiteLocalAddress) { "Private LAN IPv4 required" }
-        return readAddress(InetSocketAddress(address, 9590))
+        return InetSocketAddress(address, 9590)
     }
+    fun read(host: String): Status = readAddress(privateEndpoint(host))
     internal fun readAddress(endpoint: InetSocketAddress): Status {
         val values = Field.entries.associateWith { field ->
             try { query(endpoint, field) } catch (_: java.io.IOException) { null }
@@ -29,10 +30,14 @@ internal object RotelStatusProbe {
         Field.MUTE -> frame.takeIf { it == "mute=on" || it == "mute=off" }
         Field.VOLUME -> frame.takeIf { it.matches(Regex("volume=[0-9]{2}")) && it.substringAfter('=').toInt() in 0..96 }
     }?.substringAfter('=')
-    private fun query(endpoint: InetSocketAddress, field: Field): String? {
+    private fun query(endpoint: InetSocketAddress, field: Field): String? =
+        readQuery(endpoint, field.query) { parse(field, it) }
+
+    internal fun readQuery(endpoint: InetSocketAddress, query: String, parseFrame: (String) -> String?): String? {
+        require(query in setOf("power?", "volume?", "mute?", "model?", "mac?"))
         Socket().use { socket ->
             socket.connect(endpoint, 1000)
-            socket.getOutputStream().apply { write(field.query.toByteArray(Charsets.US_ASCII)); flush() }
+            socket.getOutputStream().apply { write(query.toByteArray(Charsets.US_ASCII)); flush() }
             val input = socket.getInputStream()
             val deadline = System.nanoTime() + 1_500_000_000L
             val frame = StringBuilder()
@@ -43,7 +48,7 @@ internal object RotelStatusProbe {
                 val b = input.read()
                 if (b < 0) return null
                 if (b == 36) {
-                    parse(field, frame.toString())?.let { return it }
+                    parseFrame(frame.toString())?.let { return it }
                     frame.clear()
                 } else {
                     if (frame.length >= 512) return null
