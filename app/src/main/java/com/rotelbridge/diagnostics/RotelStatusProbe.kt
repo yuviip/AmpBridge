@@ -33,9 +33,9 @@ internal object RotelStatusProbe {
     private fun query(endpoint: InetSocketAddress, field: Field): String? =
         readQuery(endpoint, field.query) { parse(field, it) }
 
-    internal fun readQuery(endpoint: InetSocketAddress, query: String, parseFrame: (String) -> String?): String? {
+    internal fun readQuery(endpoint: InetSocketAddress, query: String, socketFactory: () -> Socket = { Socket() }, parseFrame: (String) -> String?): String? {
         require(query in setOf("power?", "volume?", "mute?", "model?", "mac?"))
-        Socket().use { socket ->
+        socketFactory().use { socket ->
             socket.connect(endpoint, 1000)
             socket.getOutputStream().apply { write(query.toByteArray(Charsets.US_ASCII)); flush() }
             val input = socket.getInputStream()
