@@ -12,8 +12,15 @@ internal object UpdateCheck {
     private val allowedHost: String? = null
     enum class Result { NOT_CONFIGURED, CURRENT, AVAILABLE, FAILED }
 
-    @Suppress("DEPRECATION")
+    private val checking = java.util.concurrent.atomic.AtomicBoolean(false)
+
     fun run(context: Context): Result {
+        if (!checking.compareAndSet(false, true)) return Result.FAILED
+        return try { check(context) } finally { checking.set(false) }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun check(context: Context): Result {
         val endpoint = metadataUrl ?: return Result.NOT_CONFIGURED
         val host = allowedHost ?: return Result.NOT_CONFIGURED
         return try {
