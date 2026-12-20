@@ -7,6 +7,7 @@ import android.util.Log
 
 class VolumeDiagnosticService : AccessibilityService() {
     private var registered = false
+    private var restoreGeneration = 0L
     private val runtime = AmplifierServiceRuntime()
     private var recoveryRunner: AmplifierRecoveryRunner? = null
     private val overlayHandler = android.os.Handler(android.os.Looper.getMainLooper())
@@ -30,6 +31,7 @@ class VolumeDiagnosticService : AccessibilityService() {
         }
     }
     private fun resetSession() {
+        restoreGeneration++
         overlayHandler.removeCallbacks(overlayTick)
         feedback.reset()
         overlay?.close()
@@ -47,6 +49,7 @@ class VolumeDiagnosticService : AccessibilityService() {
         resetSession()
         val target = RuntimePreferences.target(this) ?: return
         val binding = RuntimeAdmissionStore.binding(target)
+        if (binding == null) restoreAcceptance(target, restoreGeneration)
         val driver = binding?.driver ?: RotelDriver(target.host)
         runtime.replace(driver, RuntimePreferences.requested(this), binding?.evidence() ?: AdmissionEvidence())
         overlayScale = driver.descriptor.volumeScale
@@ -55,6 +58,31 @@ class VolumeDiagnosticService : AccessibilityService() {
         val probe = RuntimeRecoveryProbe()
         recoveryRunner = AmplifierRecoveryRunner(runtime, { binding?.observe() ?: probe.observe(target) },
             android.os.SystemClock::elapsedRealtime)
+    }
+    private fun restoreAcceptance(target: RuntimeTarget, token: Long) {
+        val record = DurableAcceptanceStore.load(this, target) ?: return
+        val request = RuntimePreferences.requested(this)
+        if (!request.volume && !request.mute) return
+        Thread {
+            val gate = DiagnosticProbeGate.shared
+            val receipt = if (!gate.acquire()) null else try {
+                DurableAcceptance.restore(record, target, AcceptanceObservation(target).read())
+            } catch (_: Exception) { null } finally { gate.release() }
+            overlayHandler.post {
+                if (token != restoreGeneration || !SetupKeyCapture.connected ||
+                    RuntimePreferences.target(this) != target ||
+                    DurableAcceptanceStore.load(this, target) != record) {
+                    receipt?.revoke()
+                } else if (receipt != null) {
+                    if (!RuntimeAdmissionStore.publish(receipt, target)) receipt.revoke()
+                } else {
+                    overlayHandler.postDelayed({
+                        if (token == restoreGeneration && SetupKeyCapture.connected)
+                            restoreAcceptance(target, token)
+                    }, 5000L)
+                }
+            }
+        }.start()
     }
     private val screenReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: android.content.Context, intent: android.content.Intent) {
