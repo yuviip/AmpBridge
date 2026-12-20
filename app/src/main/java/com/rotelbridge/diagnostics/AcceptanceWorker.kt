@@ -29,6 +29,15 @@ internal class AcceptanceWorker(
         return true
     }
 
+    /** Successful handoff transfers ownership; cancellation still revokes. */
+    @Synchronized fun finish(target: RuntimeTarget): AcceptanceReceipt? {
+        if (closed || busy) return null
+        val receipt = execution.receipt(target) ?: return null
+        closed = true
+        executor.shutdown()
+        return receipt
+    }
+
     @Synchronized override fun close() {
         if (closed) return
         closed = true
