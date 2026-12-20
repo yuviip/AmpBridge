@@ -209,15 +209,21 @@ class MainActivity : Activity() {
             }
         })
         val updateStatus = TextView(this)
+        val installButton = Button(this).apply { setText(R.string.update_install); isEnabled = false }
+        var selectedUpdate: UpdateManifest? = null
         layout.addView(Button(this).apply {
             setText(R.string.update_check)
             setOnClickListener {
                 isEnabled = false
+                installButton.isEnabled = false
+                selectedUpdate = null
                 Thread {
                     val result = UpdateCheck.run(applicationContext)
                     runOnUiThread {
                         if (!isDestroyed) {
                             isEnabled = true
+                            selectedUpdate = if (result == UpdateCheck.Result.AVAILABLE) UpdateCheck.availableManifest() else null
+                            installButton.isEnabled = selectedUpdate != null
                             updateStatus.setText(when (result) {
                                 UpdateCheck.Result.NOT_CONFIGURED -> R.string.update_not_configured
                                 UpdateCheck.Result.CURRENT -> R.string.update_current
@@ -230,6 +236,36 @@ class MainActivity : Activity() {
             }
         })
         layout.addView(updateStatus)
+        layout.addView(installButton)
+        installButton.setOnClickListener {
+            val manifest = selectedUpdate ?: return@setOnClickListener
+            if (!packageManager.canRequestPackageInstalls()) {
+                updateStatus.setText(R.string.update_permission)
+                return@setOnClickListener
+            }
+            android.app.AlertDialog.Builder(this)
+                .setMessage(getString(R.string.update_confirm, manifest.versionCode))
+                .setNegativeButton(R.string.settings_cancel, null)
+                .setPositiveButton(R.string.update_install) { _, _ ->
+                    installButton.isEnabled = false
+                    updateStatus.setText(R.string.update_preparing)
+                    Thread {
+                        var file: java.io.File? = null
+                        val staged = try {
+                            file = UpdateCheck.downloadAvailable(applicationContext, manifest)
+                            if (isDestroyed || isFinishing) false
+                            else UpdateInstaller.stage(this@MainActivity, file, manifest)
+                        } catch (_: Exception) { false }
+                        finally { file?.delete() }
+                        runOnUiThread {
+                            if (!isDestroyed) {
+                                updateStatus.setText(if (staged) R.string.update_requested else R.string.update_failed)
+                                installButton.isEnabled = !staged && selectedUpdate == manifest
+                            }
+                        }
+                    }.start()
+                }.show()
+        }
         history = TextView(this).apply { textSize = 16f }
         layout.addView(history)
         setContentView(android.widget.ScrollView(this).apply { addView(layout) })
