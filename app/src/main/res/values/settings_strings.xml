@@ -1,0 +1,10 @@
+<resources>
+    <string name="settings_title">AmpBridge</string>
+    <string name="settings_target">Selected amplifier: %1$s (%2$s)</string>
+    <string name="settings_no_target">No verified diagnostic target selected</string>
+    <string name="settings_change_target">Change amplifier</string>
+    <string name="settings_reset">Reset setup</string>
+    <string name="settings_reset_confirm">Clear the selected amplifier and all control preferences?</string>
+    <string name="settings_cancel">Cancel</string>
+    <string name="settings_reset_action">Reset</string>
+</resources>
