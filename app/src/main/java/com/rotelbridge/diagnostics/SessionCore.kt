@@ -23,7 +23,8 @@ internal class SessionCore<F>(
         phase = if (active) ControlPhase.ACTIVE else ControlPhase.LOCKED
         if (!active) permitted = ControlSettings()
         else {
-            recoverySettings = request
+            // Recovery may only restore capabilities actually admitted in this session.
+            recoverySettings = permitted
             recoveryEvidence = evidence
         }
         return active
