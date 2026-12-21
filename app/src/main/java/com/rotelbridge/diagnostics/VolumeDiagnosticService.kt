@@ -6,6 +6,11 @@ import android.view.accessibility.AccessibilityEvent
 import android.util.Log
 
 class VolumeDiagnosticService : AccessibilityService() {
+    companion object {
+        // Accessed only on the Android main thread; no Activity reference retained.
+        private var statusReader: (() -> AmplifierSessionStatus?)? = null
+        internal fun currentStatus(): AmplifierSessionStatus? = statusReader?.invoke()
+    }
     private var registered = false
     private var startupReady = false
     private var restoreGeneration = 0L
@@ -162,6 +167,7 @@ class VolumeDiagnosticService : AccessibilityService() {
     }
 
     private fun disconnect() {
+        statusReader = null
         startupReady = false
         SetupKeyCapture.connected = false
         RuntimeAdmissionStore.onPublished = null
@@ -224,6 +230,7 @@ class VolumeDiagnosticService : AccessibilityService() {
         }
         recordPowerSignal("SERVICE_BASELINE")
         startupReady = true
+        statusReader = { if (startupReady && SetupKeyCapture.connected) runtime?.status() else null }
         ServiceStartupTrace.record(this, "onServiceConnected complete")
         } catch (e: Exception) {
             disconnect()

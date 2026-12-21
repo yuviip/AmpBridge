@@ -11,6 +11,7 @@ import android.widget.Button
 class MainActivity : Activity() {
     private lateinit var selectedTarget: TextView
     private lateinit var admissionStatus: TextView
+    private lateinit var acceptanceDetail: TextView
     private val statusHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val statusTick = object : Runnable {
         override fun run() {
@@ -18,11 +19,20 @@ class MainActivity : Activity() {
             val target = RuntimePreferences.target(this@MainActivity)
             val accepted = target != null && DurableAcceptanceStore.load(this@MainActivity, target) != null
             val permission = AccessibilityPermissionSnapshot.read(this@MainActivity)
+            val phase = if (permission == AccessibilityPermissionState.CONNECTED)
+                VolumeDiagnosticService.currentStatus()?.phase else null
             admissionStatus.setText(when {
                 permission != AccessibilityPermissionState.CONNECTED -> AccessibilityPermissionSnapshot.label(permission)
-                accepted -> R.string.product_acceptance_saved
-                else -> R.string.product_locked
+                phase != null -> RuntimeStatusLabels.label(phase)
+                else -> R.string.runtime_status_not_ready
             })
+            admissionStatus.setTextColor(when (phase) {
+                ControlPhase.ACTIVE -> 0xff4acb92.toInt()
+                ControlPhase.CHECKING, ControlPhase.RECOVERING -> 0xffeab85c.toInt()
+                ControlPhase.UNAVAILABLE -> 0xffee7777.toInt()
+                else -> 0xffc5ccd6.toInt()
+            })
+            acceptanceDetail.setText(if (accepted) R.string.product_acceptance_saved else R.string.product_locked)
             statusHandler.postDelayed(this, 1000L)
         }
     }
@@ -58,6 +68,8 @@ class MainActivity : Activity() {
         layout.addView(selectedTarget)
         admissionStatus = TextView(this).apply { setText(R.string.product_locked); textSize = 16f }
         layout.addView(admissionStatus)
+        acceptanceDetail = TextView(this).apply { textSize = 14f }
+        layout.addView(acceptanceDetail)
         layout.addView(TextView(this).apply { setText(R.string.power_sync_deferred) })
         fun action(label: Int, run: () -> Unit): Button = Button(this).apply {
             setText(label)

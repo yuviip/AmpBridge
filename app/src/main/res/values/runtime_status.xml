@@ -1,0 +1,9 @@
+<resources>
+    <string name="runtime_status_locked">Control locked</string>
+    <string name="runtime_status_disabled">Control disabled</string>
+    <string name="runtime_status_checking">Checking connection</string>
+    <string name="runtime_status_active">Control active (not a live connectivity check)</string>
+    <string name="runtime_status_recovering">Control paused — recovering connection</string>
+    <string name="runtime_status_unavailable">Control unavailable — check connection</string>
+    <string name="runtime_status_not_ready">Service connected; runtime not ready</string>
+</resources>
