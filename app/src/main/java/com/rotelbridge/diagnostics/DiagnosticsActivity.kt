@@ -301,6 +301,6 @@ class DiagnosticsActivity : Activity() {
         })
         history = TextView(this).apply { textSize = 16f }
         layout.addView(history)
-        setContentView(android.widget.ScrollView(this).apply { addView(layout) })
+        setContentView(TvScreenLayout.scroll(this, layout))
     }
 }

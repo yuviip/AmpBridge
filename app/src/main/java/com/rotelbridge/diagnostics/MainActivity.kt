@@ -155,6 +155,6 @@ class MainActivity : Activity() {
         action(R.string.product_diagnostics) {
             startActivity(Intent(this, DiagnosticsActivity::class.java))
         }
-        setContentView(android.widget.ScrollView(this).apply { addView(layout) })
+        setContentView(TvScreenLayout.scroll(this, layout))
     }
 }

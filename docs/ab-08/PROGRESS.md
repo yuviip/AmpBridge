@@ -41,3 +41,5 @@ G: shared accessibility state classifier and localized labels distinguish unregi
 G: setup now shows localized state-specific guidance and binding-only troubleshooting dialog with actual probe snapshot, explicit separate-service instructions and diagnostics shortcut. No automatic permission changes or security bypass. Probe status refreshed on reopening dialog; no proof of key filtering. Build/TV tests pending.
 
 G: localized 14 diagnostic screen labels and connection messages; IP entry explicitly LTR; diagnostics uses shared permission snapshot and safe settings navigation. Raw protocol/status reports and legacy ControlStatus text remain English intentionally pending separation of UI and machine diagnostics. Build and TV checks pending.
+
+G: shared TV scroll container with locale direction and native descendant focus, 56dp action targets, explicit focused/pressed/disabled visual states; setup dynamic buttons styled at creation. No custom key interception. Native scrolling/focus and contrast require TV validation; dynamically added non-helper controls not comprehensively audited. Build pending.

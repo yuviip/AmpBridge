@@ -214,7 +214,7 @@ class SetupActivity : Activity() {
             val inset = (32 * resources.displayMetrics.density).toInt()
             setPadding(inset, inset, inset, inset)
         }
-        setContentView(ScrollView(this).apply { addView(content) })
+        setContentView(TvScreenLayout.scroll(this, content))
         content.addView(TextView(this).apply { setText(title); textSize = 30f })
         content.addView(TextView(this).apply { setText(R.string.wizard_locked); textSize = 16f })
     }
@@ -223,6 +223,7 @@ class SetupActivity : Activity() {
         isFocusable = true
         setOnClickListener { action() }
         content.addView(this)
+        TvScreenLayout.styleAction(this)
     }
     private fun welcome() {
         invalidateSearch()
