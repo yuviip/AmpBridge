@@ -38,13 +38,21 @@ internal object UpdateDownload {
     fun download(manifest: UpdateManifest, installedVersion: Long, expectedPackage: String,
         allowedHost: String, privateDirectory: File): File {
         require(manifest.eligible(installedVersion, expectedPackage, allowedHost))
-        val connection = URL(manifest.apkUrl).openConnection() as HttpsURLConnection
-        connection.instanceFollowRedirects = false
-        connection.connectTimeout = 5000
-        connection.readTimeout = 5000
+        fun open(address: String) = (URL(address).openConnection() as HttpsURLConnection).apply {
+            instanceFollowRedirects = false
+            connectTimeout = 5000
+            readTimeout = 5000
+        }
+        var connection = open(manifest.apkUrl)
         val file = File.createTempFile("ampbridge-", ".apk", privateDirectory)
         val deadline = System.nanoTime() + 120_000_000_000L
         try {
+            if (connection.responseCode in listOf(301, 302, 303, 307, 308)) {
+                val next = requireNotNull(connection.getHeaderField("Location"))
+                require(allowedHost == ReleaseSource.host && ReleaseSource.redirectAllowed(next))
+                connection.disconnect()
+                connection = open(next)
+            }
             if (connection.responseCode != 200) throw java.io.IOException("Unexpected HTTP status")
             val length = connection.contentLengthLong
             if (length >= 0 && length != manifest.sizeBytes) throw java.io.IOException("Unexpected length")

@@ -1,5 +1,7 @@
 <resources>
-    <string name="service_description">מזהה אירועי כפתורי עוצמת קול לצורך אבחון מקומי בלבד. אינו חוסם כפתורים ואינו שולט בשמע. יש להשבית לאחר הבדיקה.</string>
+    <string name="amp_service_label">AmpBridge — כפתורי עוצמת קול</string>
+    <string name="service_description">מזהה לחיצות על כפתורי עוצמת הקול וההשתקה. לאחר הגדרה ואישור, מעביר אותן למגבר ברשת המקומית. אין גישה לתוכן המסך.</string>
+    <string name="amp_key_check">בדיקה במסך זה בלבד • הגברה %1$d • הנמכה %2$d • השתקה %3$d</string>
     <string name="binding_probe_label">בדיקת חיבור של AmpBridge</string>
     <string name="binding_probe_description">בדיקה זמנית של חיבור השירות בלבד. השירות אינו קורא את תוכן המסך, אינו מיירט לחיצות ואינו שולט בשמע. יש להשבית אותו בסיום הבדיקה.</string>
 </resources>

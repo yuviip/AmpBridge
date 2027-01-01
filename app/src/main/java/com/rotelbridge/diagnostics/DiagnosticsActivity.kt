@@ -9,6 +9,45 @@ import android.widget.TextView
 import android.widget.Button
 
 class DiagnosticsActivity : Activity() {
+    private val counts = IntArray(3)
+    private lateinit var keyCheck: TextView
+
+    private fun renderCounts() {
+        keyCheck.text = getString(R.string.amp_key_check, counts[0], counts[1], counts[2])
+    }
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (screenStarted && event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            val index = when (event.keyCode) {
+                android.view.KeyEvent.KEYCODE_VOLUME_UP -> 0
+                android.view.KeyEvent.KEYCODE_VOLUME_DOWN -> 1
+                android.view.KeyEvent.KEYCODE_VOLUME_MUTE, android.view.KeyEvent.KEYCODE_MUTE -> 2
+                else -> -1
+            }
+            if (index >= 0) {
+                counts[index]++
+                renderCounts()
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun installEvidence(): String = try {
+        val source = if (android.os.Build.VERSION.SDK_INT >= 30)
+            packageManager.getInstallSourceInfo(packageName) else null
+        val installer = if (android.os.Build.VERSION.SDK_INT >= 30)
+            source?.installingPackageName else packageManager.getInstallerPackageName(packageName)
+        val kind = if (android.os.Build.VERSION.SDK_INT >= 33) when (source?.packageSource) {
+            android.content.pm.PackageInstaller.PACKAGE_SOURCE_STORE -> "store"
+            android.content.pm.PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE -> "downloaded file"
+            android.content.pm.PackageInstaller.PACKAGE_SOURCE_LOCAL_FILE -> "local file"
+            android.content.pm.PackageInstaller.PACKAGE_SOURCE_OTHER -> "other"
+            else -> "unspecified"
+        } else "unknown"
+        "Installer: ${installer ?: "unknown"} | Source: $kind"
+    } catch (_: Exception) { "Installer: unknown" }
+
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
     private lateinit var serviceReport: TextView
     private lateinit var history: TextView
@@ -84,7 +123,8 @@ class DiagnosticsActivity : Activity() {
         val summary = "Primary: ${primary.name} | Probe: ${probe.name}\n" +
             "Runtime: ${phase ?: "NO_SNAPSHOT"} (not a reachability check)\n"
         return UnifiedDiagnosticReport.compose(
-            summary + ServiceStartupTrace.report(this), exits,
+            summary + installEvidence() + "\nForeground only (+/-/mute): " +
+                counts.joinToString("/") + "\n" + ServiceStartupTrace.report(this), exits,
             android.os.Build.VERSION.RELEASE, android.os.Build.VERSION.SECURITY_PATCH,
             packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
         )
@@ -105,6 +145,9 @@ class DiagnosticsActivity : Activity() {
             text = getString(R.string.diag_local_0)
             textSize = 16f
         })
+        keyCheck = TextView(this).apply { textSize = 18f }
+        renderCounts()
+        layout.addView(keyCheck)
         serviceReport = TextView(this).apply { textDirection = android.view.View.TEXT_DIRECTION_LTR; textSize = 16f; text = ServiceStartupTrace.report(this@DiagnosticsActivity) }
         layout.addView(serviceReport)
         exitReport = TextView(this).apply { textDirection = android.view.View.TEXT_DIRECTION_LTR; textSize = 16f }
@@ -159,7 +202,7 @@ class DiagnosticsActivity : Activity() {
         })
         layout.addView(Button(this).apply {
             setText(R.string.diag_clear_events)
-            setOnClickListener { DiagnosticEvents.clear() }
+            setOnClickListener { DiagnosticEvents.clear(); counts.fill(0); renderCounts() }
         })
         val ip = android.widget.EditText(this).apply {
             hint = getString(R.string.diag_local_1)
