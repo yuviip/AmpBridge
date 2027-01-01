@@ -77,8 +77,14 @@ class DiagnosticsActivity : Activity() {
             android.widget.Toast.makeText(this, R.string.diag_exit_loading, android.widget.Toast.LENGTH_SHORT).show()
             return null
         }
+        val primary = AccessibilityPermissionSnapshot.read(this)
+        val probe = AccessibilityPermissionSnapshot.readProbe(this)
+        val phase = if (primary == AccessibilityPermissionState.CONNECTED)
+            VolumeDiagnosticService.currentStatus()?.phase?.name else null
+        val summary = "Primary: ${primary.name} | Probe: ${probe.name}\n" +
+            "Runtime: ${phase ?: "NO_SNAPSHOT"} (not a reachability check)\n"
         return UnifiedDiagnosticReport.compose(
-            ServiceStartupTrace.report(this), exits,
+            summary + ServiceStartupTrace.report(this), exits,
             android.os.Build.VERSION.RELEASE, android.os.Build.VERSION.SECURITY_PATCH,
             packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
         )
