@@ -78,9 +78,12 @@ class MainActivity : Activity() {
             setOnClickListener { run() }
             layout.addView(this)
         }
+        action(R.string.trial_title) {
+            startActivity(Intent(this, VolumeTrialActivity::class.java))
+        }.requestFocus()
         action(R.string.settings_change_target) {
             startActivity(Intent(this, SetupActivity::class.java))
-        }.requestFocus()
+        }
         action(R.string.product_accessibility) {
             DeviceSettingsNavigation.accessibility(this)
         }

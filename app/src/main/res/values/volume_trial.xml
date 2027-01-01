@@ -1,0 +1,12 @@
+<resources>
+    <string name="trial_title">Volume test • 90 seconds</string>
+    <string name="trial_start">Start test</string>
+    <string name="trial_stop">Stop and save report</string>
+    <string name="trial_restart">Replace report with a new test</string>
+    <string name="trial_running">Running • %1$d seconds left</string>
+    <string name="trial_interrupted">Interrupted • incomplete data</string>
+    <string name="trial_done">Finished • photograph this report</string>
+    <string name="trial_stopped">Stopped • partial report</string>
+    <string name="trial_help">With Audio system selected, press Down twice, Up twice and Mute twice, one second apart. Go Home, repeat and return here. No amplifier commands are sent.</string>
+    <string name="trial_legend">FG = this screen, BG = away. Counts reflect media volume and mute changes. The optical slider is not read directly.</string>
+</resources>

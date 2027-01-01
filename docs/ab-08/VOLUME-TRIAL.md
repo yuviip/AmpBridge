@@ -1,0 +1,7 @@
+# 0.1.4 Sony feasibility trial
+
+Owner observations on 0.1.3: no persistent accessibility activation after reboot. TV speaker level changes but external audio mode shows a message. Manual optical PCM attenuation was audible. No evidence of an Android-visible change in external mode yet.
+
+Start the 90 s test from the first settings action with external audio selected. Use a low comfortable level. After a stable baseline press volume down twice, up twice, mute twice, one second apart. Wait two seconds, press Home, wait two seconds and repeat. Reopen the test without starting over. Photograph the report. Stop saves a partial report. If desired, in another run change only the PCM slider down by hand while away, wait, then restore at low listening level. Check BG changes. No direct Sony slider API assumed.
+
+Counts are observed transitions, not physical presses. F/B denote resumed trial / away, including other activities and overlays. Times use elapsed 100 ms units. M means muted. Span excludes gaps over 500 ms and boundary samples. A dead process leaves the last partial checkpoint. No commands, automatic retries, foreground permissions, settings writes or persistent service. Other audio changes may mimic remote presses. A positive result is feasibility evidence only; it cannot prove key release, background longevity or safe routing. A clean negative test ends this approach. Never route aggregate changes directly to hardware.

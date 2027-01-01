@@ -12,6 +12,8 @@
         <activity android:name=".UpdateInstallResultActivity" android:exported="false"/>
         <activity android:name=".SetupActivity" android:exported="false"/>
         <activity android:name=".DiagnosticsActivity" android:exported="false"/>
+        <service android:name=".VolumeTrialService" android:exported="false"/>
+        <activity android:name=".VolumeTrialActivity" android:exported="false"/>
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LEANBACK_LAUNCHER"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>

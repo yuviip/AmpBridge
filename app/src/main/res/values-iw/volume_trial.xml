@@ -1,0 +1,12 @@
+<resources>
+    <string name="trial_title">בדיקת עוצמת קול • 90 שניות</string>
+    <string name="trial_start">התחלת בדיקה</string>
+    <string name="trial_stop">עצירה ושמירת הדוח</string>
+    <string name="trial_restart">בדיקה חדשה במקום הדוח הקודם</string>
+    <string name="trial_running">בדיקה פעילה • נותרו %1$d שניות</string>
+    <string name="trial_interrupted">הבדיקה נקטעה • הנתונים חלקיים</string>
+    <string name="trial_done">הבדיקה הסתיימה • צלם את הדוח</string>
+    <string name="trial_stopped">הבדיקה נעצרה • דוח חלקי</string>
+    <string name="trial_help">במצב מערכת שמע, לחץ פעמיים להנמכה, פעמיים להגברה ופעמיים להשתקה. המתן שנייה בין הלחיצות. עבור למסך הבית, חזור על הפעולות וחזור לכאן. אין שליחת פקודות למגבר.</string>
+    <string name="trial_legend">FG = במסך הזה, BG = מחוץ למסך. המונים מציגים שינויים בעוצמת המדיה ובהשתקה. אין קריאה ישירה של המחוון האופטי.</string>
+</resources>
