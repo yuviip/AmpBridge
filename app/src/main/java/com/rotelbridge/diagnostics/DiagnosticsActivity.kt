@@ -149,7 +149,7 @@ class DiagnosticsActivity : Activity() {
         })
         layout.addView(Button(this).apply {
             setText(R.string.diag_accessibility)
-            setOnClickListener { DeviceSettingsNavigation.accessibility(this) }
+            setOnClickListener { DeviceSettingsNavigation.accessibility(this@DiagnosticsActivity) }
         })
         layout.addView(Button(this).apply {
             setText(R.string.diag_clear_events)
